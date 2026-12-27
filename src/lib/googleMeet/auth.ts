@@ -29,6 +29,11 @@ import "server-only";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 export const MEET_V2 = "https://meet.googleapis.com/v2";
 const SCOPE = "https://www.googleapis.com/auth/meetings.space.created";
+/**
+ * Used only for recordings (download + remove from the organizer's Drive).
+ * Must also be authorised for the service account in the Admin console.
+ */
+export const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive";
 export const REQUEST_TIMEOUT_MS = 10_000;
 export class GoogleMeetError extends Error {
   status: number;
@@ -95,14 +100,14 @@ function base64Url(input: Buffer | string): string {
     .replace(/\+/g, "-")
     .replace(/\//g, "_");
 }
-function signAssertion(config: MeetConfig, nowSeconds: number): string {
+function signAssertion(config: MeetConfig, nowSeconds: number, scope: string): string {
   const header = base64Url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
   const claims = base64Url(
     JSON.stringify({
       iss: config.clientEmail,
       // Domain-wide delegation: act as this organizer.
       sub: config.organizerEmail,
-      scope: SCOPE,
+      scope,
       aud: TOKEN_URL,
       iat: nowSeconds,
       exp: nowSeconds + 3600,
@@ -113,10 +118,14 @@ function signAssertion(config: MeetConfig, nowSeconds: number): string {
 
   return `${unsigned}.${base64Url(signature)}`;
 }
-/** One cached access token per organizer account. */
+/** One cached access token per organizer account (and per extra scope). */
 export const cachedTokens = new Map<string, { value: string; expiresAtMs: number }>();
-export async function getAccessToken(organizerEmail: string): Promise<string> {
-  const key = normaliseEmail(organizerEmail);
+export async function getAccessToken(
+  organizerEmail: string,
+  scope: string = SCOPE,
+): Promise<string> {
+  const email = normaliseEmail(organizerEmail);
+  const key = scope === SCOPE ? email : `${email} ${scope}`;
   const nowMs = Date.now();
   const cached = cachedTokens.get(key);
 
@@ -124,11 +133,11 @@ export async function getAccessToken(organizerEmail: string): Promise<string> {
     return cached.value;
   }
 
-  const config = readConfig(key);
+  const config = readConfig(email);
   let assertion: string;
 
   try {
-    assertion = signAssertion(config, Math.floor(nowMs / 1000));
+    assertion = signAssertion(config, Math.floor(nowMs / 1000), scope);
   } catch {
     throw new GoogleMeetError(
       "Could not sign the Google service-account request. Check GOOGLE_MEET_SA_PRIVATE_KEY.",
@@ -156,7 +165,7 @@ export async function getAccessToken(organizerEmail: string): Promise<string> {
     // Names the organizer: a new account that was never authorised for
     // delegation fails here (typically `unauthorized_client`).
     throw new GoogleMeetError(
-      `Google token request failed for ${key} (${res.status}): ${data.error ?? "unknown"} ${data.error_description ?? ""}`.trim(),
+      `Google token request failed for ${email} (${res.status}): ${data.error ?? "unknown"} ${data.error_description ?? ""}`.trim(),
       res.status,
     );
   }

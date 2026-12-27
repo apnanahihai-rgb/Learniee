@@ -3,9 +3,11 @@ import {
   PutObjectCommand,
   GetObjectCommand,
   DeleteObjectCommand,
+  HeadObjectCommand,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { randomUUID } from "crypto";
+import type { Readable } from "stream";
 
 /**
  * Dedicated S3 client, using its own IAM user's credentials
@@ -225,4 +227,32 @@ export async function createPresignedFileLink(
   });
 
   return getSignedUrl(s3Client, command, { expiresIn: expiresInSeconds });
+}
+
+/**
+ * Server-side upload straight from a stream (class recordings), so nothing is
+ * written to the server's disk. `contentLength` must be exact. One PUT, so the
+ * S3 limit of 5 GB applies.
+ */
+export async function uploadStreamToS3(
+  key: string,
+  body: Readable,
+  contentLength: number,
+  contentType: string,
+) {
+  await s3Client.send(
+    new PutObjectCommand({
+      Bucket: S3_BUCKET,
+      Key: key,
+      Body: body,
+      ContentLength: contentLength,
+      ContentType: contentType,
+    }),
+  );
+}
+
+export async function getS3ObjectSize(key: string): Promise<number> {
+  const head = await s3Client.send(new HeadObjectCommand({ Bucket: S3_BUCKET, Key: key }));
+
+  return head.ContentLength ?? 0;
 }

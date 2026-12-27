@@ -2,3 +2,4 @@
 export * from './googleMeet/auth';
 export * from './googleMeet/request';
 export * from './googleMeet/spaces';
+export * from './googleMeet/recordings';

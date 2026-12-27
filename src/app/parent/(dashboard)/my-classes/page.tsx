@@ -13,6 +13,7 @@ import FreeDemoView from "@/features/parent/components/views/FreeDemoView";
 import HomeworkTestsView from "@/features/parent/components/views/HomeworkTestsView";
 import ChatListView from "@/features/parent/components/views/ChatListView";
 import ResourcesView from "@/features/parent/components/views/ResourcesView";
+import RecordingsView from "@/features/parent/components/views/RecordingsView";
 
 const WAITING = new Set(["PENDING_APPROVAL", "PENDING_TEACHER_APPROVAL", "PENDING_ADMIN_APPROVAL", "APPROVED"]);
 
@@ -56,6 +57,11 @@ export default function ParentMyClassesHubPage() {
             key: "homework",
             label: "Homework",
             content: <HomeworkTestsView />,
+          },
+          {
+            key: "recordings",
+            label: "Recordings",
+            content: <RecordingsView enrollments={enrollments} loading={loading} error={error} />,
           },
           { key: "chat", label: "Messages", content: <ChatListView /> },
           // Reached from the sidebar (Demos / Library); not part of this page's design.

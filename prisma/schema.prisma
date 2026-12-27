@@ -2872,3 +2872,34 @@ model RateLimitBucket {
 
   @@index([resetAt])
 }
+
+/// One Google Meet recording of a class (Dec 2026). The scheduler copies the
+/// file from the organizer's Drive to S3 (`recordings/`), Parents watch it for
+/// 7 days, and it is deleted after 45 days (SESSION_POLICY). Individual class:
+/// `enrollmentId` is set. Group class: it is null, and the recording belongs to
+/// every Enrollment with a session of this course at `classStartsAt`.
+model ClassRecording {
+  id                String    @id @default(uuid())
+  meetRecordingName String    @unique
+  meetSpaceName     String
+  courseId          String
+  enrollmentId      String?
+  classStartsAt     DateTime
+  startedAt         DateTime?
+  endedAt           DateTime?
+  driveFileId       String
+  organizerEmail    String
+  s3Key             String?
+  sizeBytes         BigInt?
+  storedAt          DateTime?
+  driveRemovedAt    DateTime?
+  attemptedAt       DateTime?
+  lastError         String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([enrollmentId, classStartsAt])
+  @@index([courseId, classStartsAt])
+  @@index([classStartsAt])
+  @@index([meetSpaceName])
+}

@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, BookOpen, CalendarClock, FolderOpen, MessageCircle } from "lucide-react";
+import { ArrowLeft, BookOpen, CalendarClock, FileVideo, FolderOpen, MessageCircle } from "lucide-react";
 
 import { useClassDetail } from "@/features/parent/hooks/useClassDetail";
 import type { ClassTab } from "@/features/parent/utils/classView";
 import ParentHomeworkPanel from "@/features/parent/components/homework/ParentHomeworkPanel";
+import RecordingsPanel from "@/features/parent/components/recordings/RecordingsPanel";
 import ParentResourcePanel from "@/features/parent/components/resources/ParentResourcePanel";
 import RenewalPanel from "@/features/parent/components/enrollments/RenewalPanel";
 import ClassHeader from "@/features/parent/components/my-classes/ClassHeader";
@@ -29,6 +30,7 @@ interface Props {
 const TABS: { id: ClassTab; label: string; icon: typeof CalendarClock }[] = [
   { id: "classes", label: "Classes", icon: CalendarClock },
   { id: "homework", label: "Homework", icon: BookOpen },
+  { id: "recordings", label: "Recordings", icon: FileVideo },
   { id: "resources", label: "Resources", icon: FolderOpen },
   { id: "chat", label: "Chat", icon: MessageCircle },
 ];
@@ -198,6 +200,12 @@ export default function ClassDetail({
             <ParentHomeworkPanel enrollmentId={enrollment.id} />
           </div>
         ))}
+
+      {tab === "recordings" && (
+        <div className="max-w-3xl">
+          <RecordingsPanel enrollmentId={enrollment.id} />
+        </div>
+      )}
 
       {tab === "resources" && (
         <div className="max-w-3xl">

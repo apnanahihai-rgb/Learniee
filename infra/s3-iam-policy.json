@@ -11,6 +11,12 @@
       "Resource": "arn:aws:s3:::learniee-uploads-953483531506-ap-south-1-an/*"
     },
     {
+      "Sid": "LearnieeRecordingsDelete",
+      "Effect": "Allow",
+      "Action": "s3:DeleteObject",
+      "Resource": "arn:aws:s3:::learniee-uploads-953483531506-ap-south-1-an/recordings/*"
+    },
+    {
       "Sid": "LearnieeBucketLocation",
       "Effect": "Allow",
       "Action": [

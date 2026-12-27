@@ -47,6 +47,10 @@ export const DEMO_POLICY = {
 } as const;
 
 export const SESSION_POLICY = {
+  /** Days after a class that a Parent can watch its recording. */
+  recordingParentViewDays: 7,
+  /** Days after a class that the recording is deleted for good. */
+  recordingRetentionDays: 45,
   /** Join opens this many minutes before a session starts. */
   joinOpensMinutesBefore: 10,
   /** Grace period (minutes) after the start time. */

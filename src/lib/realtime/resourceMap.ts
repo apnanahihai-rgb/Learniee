@@ -177,6 +177,8 @@ export const RESOURCE_MAP: Record<string, ResourceRule> = {
     scope: "owner",
     paths: ["/api/parent/resources", "/api/teacher/resources", "/api/admin/resources"],
   },
+  // Class recordings: no owner column, the Parent API checks access.
+  ClassRecording: { scope: "all", paths: ["/api/parent/recordings"] },
   // Community (Dec 2026): Part 1 Admin paths, Part 2 Parent paths.
   Community: { scope: "all", paths: ["/api/admin/communities", "/api/parent/communities"] },
   CommunityFile: { scope: "all", paths: ["/api/admin/communities", "/api/parent/communities"] },

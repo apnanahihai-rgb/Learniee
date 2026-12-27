@@ -5,6 +5,7 @@ import {
   CalendarClock,
   ClipboardList,
   CreditCard,
+  FileVideo,
   Gift,
   GraduationCap,
   LayoutDashboard,
@@ -64,6 +65,12 @@ export const PARENT_NAV_CONFIG: RoleNavConfig = {
       href: "/parent/my-classes?tab=homework",
       matches: ["/parent/homework-tests"],
       icon: BookOpen,
+    },
+    recordings: {
+      id: "recordings",
+      label: "Recordings",
+      href: "/parent/my-classes?tab=recordings",
+      icon: FileVideo,
     },
     messages: {
       id: "messages",
@@ -146,7 +153,7 @@ export const PARENT_NAV_CONFIG: RoleNavConfig = {
   groups: [
     { ids: ["home"] },
     { label: "Find a course", ids: ["courses", "teachers", "requestClass"] },
-    { label: "My classes", ids: ["classes", "groups", "homework", "messages", "demos", "library"] },
+    { label: "My classes", ids: ["classes", "groups", "homework", "recordings", "messages", "demos", "library"] },
     { label: "Schedule", ids: ["calendar", "leaveReschedule"] },
     { label: "Payments", ids: ["payments", "wallet"] },
     { label: "Account", ids: ["profile", "students", "settings"] },
