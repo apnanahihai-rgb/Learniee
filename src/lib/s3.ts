@@ -19,6 +19,9 @@ import type { Readable } from "stream";
  */
 export const s3Client = new S3Client({
   region: process.env.AWS_REGION,
+  // Server-side stream uploads (class recordings): S3 rejects chunks under
+  // 8 KB, and a Google Drive download arrives in smaller pieces than that.
+  requestStreamBufferSize: 64 * 1024,
   credentials: {
     accessKeyId: process.env.AWS_S3_ACCESS_KEY_ID as string,
     secretAccessKey: process.env.AWS_S3_SECRET_ACCESS_KEY as string,
