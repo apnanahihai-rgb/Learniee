@@ -4,12 +4,13 @@ import PdChangePasswordCard from "@/features/parent/components/account/PdChangeP
 import PdNotificationsCard from "@/features/parent/components/account/PdNotificationsCard";
 import { usePdToast } from "@/features/parent/components/courses/usePdToast";
 import { PdBanner, PdSkeleton } from "@/features/parent/components/payments/paymentsUi";
+import NotificationPreferences from "@/features/shared/components/NotificationPreferences";
 import { useSettings } from "@/features/parent/hooks/useSettings";
 
 /**
  * "Settings" tab of Account: the in-app notification master switch
  * (`/api/parent/settings`) and change password (`/api/auth/change-password`).
- * The fuller per-type notification settings stay Phase 2 (06 #32).
+ * Per-type choices are in `NotificationPreferences`.
  */
 export default function SettingsView() {
   const { settings, loading, saving, error, setNotificationsEnabled } = useSettings();
@@ -36,6 +37,7 @@ export default function SettingsView() {
             saving={saving}
             onToggle={toggle}
           />
+          <NotificationPreferences />
           <PdChangePasswordCard onDone={toast} />
         </>
       )}

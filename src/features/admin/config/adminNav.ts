@@ -1,5 +1,6 @@
 import {
   AlertCircle,
+  Bell,
   Briefcase,
   BookOpen,
   BookOpenCheck,
@@ -113,6 +114,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   {
     label: "System",
     items: [
+      { label: "Notifications & email", href: "/admin/notifications", icon: Bell },
       { label: "Payment setup", href: "/admin/payment-setup", icon: CreditCard },
       { label: "File space", href: "/admin/storage", icon: HardDrive },
     ],

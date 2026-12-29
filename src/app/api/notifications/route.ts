@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { isNotificationCategory } from "@/features/shared/config/notificationCatalog";
 import { requireNotificationRecipient } from "@/features/shared/server/notificationAuth";
 import { listNotificationsForRecipient } from "@/features/shared/server/notification.service";
 
@@ -19,12 +20,15 @@ export async function GET(req: Request) {
       return recipient.error;
     }
 
-    const { items, unreadCount } = await listNotificationsForRecipient(
+    const requested = new URL(req.url).searchParams.get("category");
+
+    const { items, unreadCount, categories } = await listNotificationsForRecipient(
       recipient.recipientId,
       recipient.recipientRole,
+      isNotificationCategory(requested) ? requested : undefined,
     );
 
-    return NextResponse.json({ success: true, notifications: items, unreadCount });
+    return NextResponse.json({ success: true, notifications: items, unreadCount, categories });
   } catch (error) {
     console.error("Notifications GET error:", error);
 

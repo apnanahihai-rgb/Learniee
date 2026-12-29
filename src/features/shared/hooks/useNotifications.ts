@@ -14,6 +14,13 @@ export interface NotificationItem {
   createdAt: string;
 }
 
+export interface NotificationCategoryFilter {
+  key: string;
+  label: string;
+  total: number;
+  unread: number;
+}
+
 /**
  * Loads `/api/notifications` on mount and refetches the moment a new
  * notification row is created for this user (live-update stream, see
@@ -25,11 +32,17 @@ export function useNotifications() {
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [categories, setCategories] = useState<NotificationCategoryFilter[]>([]);
+  const [category, setCategory] = useState("");
   const mountedRef = useRef(true);
+  // Ignores a slow response for a filter the user has already left.
+  const categoryRef = useRef(category);
 
   const refresh = useCallback(async () => {
     try {
-      const res = await fetch("/api/notifications");
+      const res = await fetch(
+        category ? `/api/notifications?category=${category}` : "/api/notifications",
+      );
 
       if (!res.ok) {
         return;
@@ -37,10 +50,11 @@ export function useNotifications() {
 
       const data = await res.json();
 
-      if (!mountedRef.current) {
+      if (!mountedRef.current || categoryRef.current !== category) {
         return;
       }
 
+      setCategories(data.categories ?? []);
       setItems(data.notifications ?? []);
       setUnreadCount(data.unreadCount ?? 0);
     } catch (error) {
@@ -50,9 +64,10 @@ export function useNotifications() {
         setLoading(false);
       }
     }
-  }, []);
+  }, [category]);
 
   useEffect(() => {
+    categoryRef.current = category;
     mountedRef.current = true;
     refresh();
 
@@ -76,14 +91,30 @@ export function useNotifications() {
 
   async function markAllRead() {
     setItems((prev) => prev.map((n) => ({ ...n, isRead: true })));
-    setUnreadCount(0);
+    if (!category) setUnreadCount(0);
 
     try {
-      await fetch("/api/notifications/mark-all-read", { method: "PATCH" });
+      await fetch(
+        category
+          ? `/api/notifications/mark-all-read?category=${category}`
+          : "/api/notifications/mark-all-read",
+        { method: "PATCH" },
+      );
+      await refresh();
     } catch (error) {
       console.error("Failed to mark all notifications read:", error);
     }
   }
 
-  return { items, unreadCount, loading, markRead, markAllRead, refresh };
+  return {
+    items,
+    unreadCount,
+    loading,
+    categories,
+    category,
+    setCategory,
+    markRead,
+    markAllRead,
+    refresh,
+  };
 }

@@ -44,7 +44,16 @@ export default function NotificationBell({
   const containerRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
 
-  const { items, unreadCount, loading, markRead, markAllRead } = useNotifications();
+  const {
+    items,
+    unreadCount,
+    loading,
+    categories,
+    category,
+    setCategory,
+    markRead,
+    markAllRead,
+  } = useNotifications();
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -116,6 +125,31 @@ export default function NotificationBell({
               </button>
             )}
           </div>
+
+          {categories.length > 1 && (
+            <div
+              role="group"
+              aria-label="Filter notifications by type"
+              className="flex flex-shrink-0 gap-1.5 overflow-x-auto border-b border-violet-100 px-4 py-2"
+            >
+              {[{ key: "", label: "All", unread: unreadCount }, ...categories].map((filter) => (
+                <button
+                  key={filter.key || "all"}
+                  type="button"
+                  aria-pressed={category === filter.key}
+                  onClick={() => setCategory(filter.key)}
+                  className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                    category === filter.key
+                      ? "bg-brand text-white"
+                      : "bg-violet-50 text-gray-700 hover:bg-violet-100"
+                  }`}
+                >
+                  {filter.label}
+                  {filter.unread > 0 ? ` (${filter.unread})` : ""}
+                </button>
+              ))}
+            </div>
+          )}
 
           <div className="overflow-y-auto">
             {loading ? (

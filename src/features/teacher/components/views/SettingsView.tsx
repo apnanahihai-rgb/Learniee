@@ -3,12 +3,12 @@
 import PdChangePasswordCard from "@/features/parent/components/account/PdChangePasswordCard";
 import { usePdToast } from "@/features/parent/components/courses/usePdToast";
 import { PD_CARD_FLUSH, PdBanner, PdSkeleton } from "@/features/parent/components/payments/paymentsUi";
+import NotificationPreferences from "@/features/shared/components/NotificationPreferences";
 import { useSettings } from "@/features/teacher/hooks/useSettings";
 
 /**
- * "Settings" tab of Account (teacher design: switch rows in one card). Only the in-app
- * notification master switch exists in the backend (`/api/teacher/settings`); per-type
- * switches stay Phase 2 (06 #32). Change password uses `/api/auth/change-password`.
+ * "Settings" tab of Account: the in-app master switch (`/api/teacher/settings`),
+ * per-type choices (`NotificationPreferences`) and change password.
  */
 export default function SettingsView() {
   const { settings, loading, saving, error, setNotificationsEnabled } = useSettings();
@@ -63,6 +63,7 @@ export default function SettingsView() {
             </div>
           </section>
 
+          <NotificationPreferences />
           <PdChangePasswordCard onDone={toast} />
         </>
       )}

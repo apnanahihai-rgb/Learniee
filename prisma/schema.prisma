@@ -2131,6 +2131,8 @@ enum CertificateStatus {
 }
 
 enum NotificationType {
+  /// Notification center: a message Admin wrote to a group of users
+  ANNOUNCEMENT
   /// Group waitlist (Patch 4C): a seat opened for the first parent in line / their offer ran out
   GROUP_WAITLIST_SEAT_OFFERED
   GROUP_WAITLIST_OFFER_EXPIRED
@@ -2315,6 +2317,9 @@ enum ActivityActorRole {
 /// rather than reusing GENERIC when a new "major thing" needs
 /// tracking; GENERIC is a last-resort catch-all only.
 enum ActivityAction {
+  /// Notification center: Admin changed a type switch / emailed a group
+  NOTIFICATION_SETTINGS_CHANGED
+  EMAIL_BROADCAST_SENT
   /// Refund requests (Oct 12, 2026)
   REFUND_REQUEST_DECIDED
   CLASS_REQUEST_REVIEWED
@@ -2963,4 +2968,73 @@ model CompanyDocument {
   updatedAt     DateTime             @updatedAt
 
   @@index([createdAt])
+}
+
+/// Admin's on/off switches per notification type. No row = the default in
+/// features/shared/config/notificationCatalog.ts.
+model NotificationTypeSetting {
+  type         NotificationType @id
+  inAppEnabled Boolean
+  emailEnabled Boolean
+  updatedBySub String?
+  updatedAt    DateTime         @updatedAt
+}
+
+/// A user's own choice per notification type. No row = both on.
+model NotificationPreference {
+  id            String                    @id @default(uuid())
+  recipientId   String
+  recipientRole NotificationRecipientRole
+  type          NotificationType
+  inApp         Boolean                   @default(true)
+  email         Boolean                   @default(true)
+  updatedAt     DateTime                  @updatedAt
+
+  @@unique([recipientId, recipientRole, type])
+}
+
+/// One message Admin wrote and emailed to one or more groups.
+model EmailBroadcast {
+  id             String        @id @default(uuid())
+  subject        String
+  message        String
+  audiences      String[]
+  showInApp      Boolean       @default(false)
+  recipientCount Int
+  createdBySub   String
+  createdByName  String?
+  createdAt      DateTime      @default(now())
+  emails         EmailOutbox[]
+
+  @@index([createdAt])
+}
+
+enum EmailOutboxStatus {
+  PENDING
+  SENDING
+  SENT
+  FAILED
+}
+
+/// Emails waiting to be sent by /api/cron/email-outbox.
+model EmailOutbox {
+  id            String            @id @default(uuid())
+  toEmail       String
+  subject       String
+  body          String
+  link          String?
+  footer        String?
+  unsubscribeUrl String?
+  status        EmailOutboxStatus @default(PENDING)
+  attempts      Int               @default(0)
+  lastError     String?
+  nextAttemptAt DateTime          @default(now())
+  claimedAt     DateTime?
+  sentAt        DateTime?
+  broadcastId   String?
+  broadcast     EmailBroadcast?   @relation(fields: [broadcastId], references: [id], onDelete: Cascade)
+  createdAt     DateTime          @default(now())
+
+  @@index([status, nextAttemptAt])
+  @@index([broadcastId])
 }

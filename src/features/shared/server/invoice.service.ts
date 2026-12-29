@@ -5,6 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { InvoiceType, InvoicePayerRole } from "@prisma/client";
 import { pageArgs, toPage, type PageParams } from "@/lib/pagination";
 
+import { queueReceiptEmail } from "./receiptEmail.service";
+
 /**
  * Invoices (Sep 11, 2026). See the `Invoice` model's doc-comment in
  * schema.prisma for the full reasoning. This file is the single
@@ -64,7 +66,7 @@ export async function generateInvoiceForPayment(input: GenerateInvoiceInput) {
     }
   }
 
-  return prisma.$transaction(async (tx) => {
+  const invoice = await prisma.$transaction(async (tx) => {
     const id = randomUUID();
 
     const created = await tx.invoice.create({
@@ -90,6 +92,11 @@ export async function generateInvoiceForPayment(input: GenerateInvoiceInput) {
       data: { invoiceNumber: formatInvoiceNumber(created.invoiceSeq) },
     });
   });
+
+  // Only for a newly created invoice, so verify + webhook never send two.
+  await queueReceiptEmail(invoice);
+
+  return invoice;
 }
 
 /** The logged-in Parent's own invoices, newest first — `/parent/payments`. */

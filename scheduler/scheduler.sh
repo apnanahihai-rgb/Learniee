@@ -3,6 +3,7 @@
 # Replaces Vercel Cron: calls the app's /api/cron/* routes on a schedule.
 # All times are UTC (same as the old vercel.json). Every route is idempotent.
 #
+#   email-outbox           every minute (queued notification emails)
 #   resolve-sessions       every 5 min
 #   session-reminders      every 5 min
 #   demo-reminders         every 5 min
@@ -112,6 +113,8 @@ while true; do
 
   # Minutes since the UTC epoch. e % 1440 = minute of the UTC day.
   e=$(($(date -u +%s) / 60))
+
+  hit email-outbox &
 
   if [ $((e % 5)) -eq 0 ]; then
     hit resolve-sessions &
