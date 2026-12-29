@@ -16,25 +16,13 @@ export default async function HrDashboardPage() {
   return (
     <StaffDashboardShell
       heading="HR Dashboard"
-      subheading="Your account is set up. HR's own tools aren't built yet — this is a starting point."
+      subheading="Complaints sent to HR are handled here."
       welcomeName={welcomeName}
       cards={[
         {
           title: "Complaints",
           description: "Complaints parents and teachers addressed to HR.",
           href: "/hr/complaints",
-        },
-        {
-          title: "Staff Directory",
-          description: "A directory of Parent/Teacher/Admin staff accounts — coming soon.",
-        },
-        {
-          title: "Leave & Attendance",
-          description: "Internal staff leave tracking — coming soon.",
-        },
-        {
-          title: "Onboarding",
-          description: "New-hire onboarding checklists — coming soon.",
         },
       ]}
     />

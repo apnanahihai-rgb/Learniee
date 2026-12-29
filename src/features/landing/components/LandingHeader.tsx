@@ -15,7 +15,7 @@ const NAV = [
   { href: "/blog", label: "Blog" },
   { href: "/referral", label: "Refer & Earn" },
   { id: "faq", label: "FAQ" },
-  { id: "help", label: "Help" },
+  { href: "/help", label: "Help" },
 ] as const;
 
 const SECTION_IDS = NAV.flatMap((n) => ("id" in n ? [n.id] : []));

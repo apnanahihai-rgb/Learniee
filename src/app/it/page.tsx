@@ -16,7 +16,7 @@ export default async function ItDashboardPage() {
   return (
     <StaffDashboardShell
       heading="IT Dashboard"
-      subheading="Your account is set up. IT's own tools aren't built yet — this is a starting point."
+      subheading="IT complaints and account access are handled here."
       welcomeName={welcomeName}
       cards={[
         {
@@ -28,14 +28,6 @@ export default async function ItDashboardPage() {
           title: "Account Access",
           description: "Reset a Teacher or Parent's password, or update their email/phone.",
           href: "/it/account-access",
-        },
-        {
-          title: "System Health",
-          description: "Infra/deploy status (servers, RDS, S3) — coming soon.",
-        },
-        {
-          title: "Support Tickets",
-          description: "Internal IT ticket queue — coming soon.",
         },
       ]}
     />

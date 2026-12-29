@@ -20,7 +20,8 @@
       "Sid": "LearnieeBucketLocation",
       "Effect": "Allow",
       "Action": [
-        "s3:GetBucketLocation"
+        "s3:GetBucketLocation",
+        "s3:ListBucket"
       ],
       "Resource": "arn:aws:s3:::learniee-uploads-953483531506-ap-south-1-an"
     }

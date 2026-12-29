@@ -25,11 +25,17 @@ export default function LandingFooter() {
               <h4>{col.title}</h4>
               <ul>
                 {col.links.map((l) => (
-                  <li key={l.href + l.label}>
-                    {/* prefetch off: ~100 links; some company pages are not built yet */}
-                    <Link href={l.href} prefetch={false}>
-                      {l.label}
-                    </Link>
+                  <li key={l.label}>
+                    {l.href ? (
+                      // prefetch off: there are ~100 links here
+                      <Link href={l.href} prefetch={false}>
+                        {l.label}
+                      </Link>
+                    ) : (
+                      <span className="soon">
+                        {l.label} <small>Coming soon</small>
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>

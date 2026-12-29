@@ -41,7 +41,8 @@ export const COURSE_TABS: Record<string, CourseCard[]> = {
 
 export interface FooterLink {
   label: string;
-  href: string;
+  /** Leave out for a page that isn't built yet: the footer shows "Coming soon". */
+  href?: string;
 }
 export interface FooterColumn {
   title: string;
@@ -53,8 +54,7 @@ export interface FooterGroup {
 }
 
 // NOTE: the "Browse classes" and "Counselling" links resolve through
-// src/features/landing/catalog/pages.ts — keep the slugs in sync. The
-// company/support links (about, careers, press, ...) are not built yet and 404.
+// src/features/landing/catalog/pages.ts — keep the slugs in sync.
 export const FOOTER_GROUPS: FooterGroup[] = [
   {
     label: "Company and support",
@@ -63,10 +63,10 @@ export const FOOTER_GROUPS: FooterGroup[] = [
         title: "About",
         links: [
           { label: "About us", href: "/about" },
-          { label: "Careers", href: "/careers" },
+          { label: "Careers" },
           { label: "Blog", href: "/blog" },
-          { label: "Press", href: "/press" },
-          { label: "Partnerships", href: "/partners" },
+          { label: "Press" },
+          { label: "Partnerships" },
           { label: "Contact us", href: "/contact" },
         ],
       },
@@ -77,7 +77,7 @@ export const FOOTER_GROUPS: FooterGroup[] = [
           { label: "1-to-1 tutoring", href: "/courses/1-to-1-tutoring" },
           { label: "Group classes", href: "/courses/group-classes" },
           { label: "Book a free demo", href: "/signup" },
-          { label: "Give a gift card", href: "/gift" },
+          { label: "Give a gift card" },
           { label: "Referral programme", href: "/referral" },
         ],
       },
@@ -85,9 +85,9 @@ export const FOOTER_GROUPS: FooterGroup[] = [
         title: "Teach",
         links: [
           { label: "Become a mentor", href: "/signup?role=teacher" },
-          { label: "Why teach on Learniee", href: "/teach" },
-          { label: "How to join", href: "/teach#join" },
-          { label: "Teacher guidelines", href: "/teach/guidelines" },
+          { label: "Why teach on Learniee" },
+          { label: "How to join" },
+          { label: "Teacher guidelines" },
         ],
       },
       {
@@ -96,7 +96,7 @@ export const FOOTER_GROUPS: FooterGroup[] = [
           { label: "Help centre", href: "/help" },
           { label: "FAQ", href: "/#faq" },
           { label: "Refund policy", href: "/refunds" },
-          { label: "Security policy", href: "/security" },
+          { label: "Security policy" },
           { label: "Cookie policy", href: "/privacy#cookies" },
           { label: "Privacy policy", href: "/privacy" },
           { label: "Terms & conditions", href: "/terms" },

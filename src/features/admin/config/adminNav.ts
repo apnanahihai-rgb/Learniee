@@ -6,9 +6,11 @@ import {
   Building2,
   CalendarOff,
   ClipboardCheck,
+  CreditCard,
   Flag,
   FolderOpen,
   GraduationCap,
+  HardDrive,
   History,
   KeyRound,
   Landmark,
@@ -104,6 +106,13 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { label: "Communities", href: "/admin/communities", icon: Megaphone },
       { label: "Resource library", href: "/admin/resources", icon: FolderOpen },
       { label: "Activity log", href: "/admin/activity-logs", icon: History },
+    ],
+  },
+  {
+    label: "System",
+    items: [
+      { label: "Payment setup", href: "/admin/payment-setup", icon: CreditCard },
+      { label: "File space", href: "/admin/storage", icon: HardDrive },
     ],
   },
 ];

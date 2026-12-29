@@ -31,7 +31,7 @@ import { gstOn } from '@/lib/transactionCharges';
 const DEFAULT_SURCHARGE_PCT = 3;
 
 /** Reads the surcharge % from env so it can be tuned without a redeploy-and-code-change cycle. */
-function getSurchargePercent(): number {
+export function getSurchargePercent(): number {
   const raw = process.env.RAZORPAY_INTERNATIONAL_SURCHARGE_PCT;
   const parsed = raw ? Number(raw) : DEFAULT_SURCHARGE_PCT;
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : DEFAULT_SURCHARGE_PCT;
