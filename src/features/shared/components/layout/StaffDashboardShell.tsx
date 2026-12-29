@@ -50,9 +50,6 @@ export default function StaffDashboardShell({
           </Link>
         ))}
       </div>
-          ),
-        )}
-      </div>
     </AdminStack>
   );
 }
