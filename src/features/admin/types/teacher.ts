@@ -29,6 +29,7 @@ export type TeacherApprovalCounts = Record<TeacherApprovalState, number>;
 
 export interface AdminTeacher {
   id: string;
+  publicNo: number;
   cognitoId: string;
   email: string;
   firstName: string;
