@@ -39,7 +39,7 @@ export interface AdminActor {
 /* ------------------------------ Type switches ------------------------------ */
 
 /** ANNOUNCEMENT has no switch: Admin decides per message when writing it. */
-const SWITCHABLE = NOTIFICATION_TYPES.filter((type) => type !== NotificationType.ANNOUNCEMENT);
+const SWITCHABLE: NotificationType[] = NOTIFICATION_TYPES.filter((type) => type !== NotificationType.ANNOUNCEMENT);
 
 export async function listTypeSettings() {
   const switches = await loadTypeSwitches(SWITCHABLE);
