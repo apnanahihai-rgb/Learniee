@@ -407,6 +407,7 @@ export async function getTeacherStudentDetail(
     where: { id: enrollmentId, teacherId },
     select: {
       id: true,
+      publicNo: true,
       status: true,
       isLegacy: true,
       subject: true,
@@ -416,7 +417,7 @@ export async function getTeacherStudentDetail(
       sessionLengthMinutes: true,
       cyclesCompleted: true,
       course: { select: { courseTitle: true, subject: true } },
-      student: { select: { firstName: true, lastName: true, visibleName: true } },
+      student: { select: { publicNo: true, firstName: true, lastName: true, visibleName: true } },
       parent: {
         select: { firstName: true, lastName: true, visibleName: true, email: true, phone: true },
       },
@@ -465,11 +466,13 @@ export async function getTeacherStudentDetail(
   return {
     enrollment: {
       id: enrollment.id,
+      publicNo: enrollment.publicNo,
       status: enrollment.status,
       courseId: enrollment.courseId,
       courseTitle: enrollment.course.courseTitle,
       subject: enrollment.subject ?? enrollment.course.subject ?? null,
       studentName: displayName(enrollment.student),
+      studentPublicNo: enrollment.student.publicNo,
       parent: {
         name: displayName(enrollment.parent),
         phone: enrollment.parent.phone,

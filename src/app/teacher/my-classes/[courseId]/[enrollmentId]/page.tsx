@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPublicId } from "@/lib/publicId";
 import { use, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, BookOpen, CalendarClock, FolderOpen, MessageCircle } from "lucide-react";
@@ -80,6 +81,10 @@ export default function TeacherStudentClassesPage({
         <p className="text-sm text-gray-500 mt-0.5">
           {enrollment.courseTitle ?? "Untitled course"}
           {enrollment.subject ? ` · ${enrollment.subject}` : ""} · Parent: {enrollment.parent.name}
+        </p>
+        <p className="text-xs text-gray-500 mt-0.5">
+          Tuition ID {formatPublicId("tuition", enrollment.publicNo)} · Child ID{" "}
+          {formatPublicId("child", enrollment.studentPublicNo)}
         </p>
       </div>
 

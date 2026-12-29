@@ -32,7 +32,8 @@ export async function resolveUploadOwnerId(
 ): Promise<OwnerResolution> {
   // COMMUNITY_FILES is Admin-only (Community, Dec 2026): the key is namespaced
   // under the Admin's own Cognito sub, taken from the verified token.
-  if (folder === UPLOAD_FOLDERS.COMMUNITY_FILES) {
+  // COMPANY_DOCUMENTS (company papers) is Admin-only in the same way.
+  if (folder === UPLOAD_FOLDERS.COMMUNITY_FILES || folder === UPLOAD_FOLDERS.COMPANY_DOCUMENTS) {
     if (payload["custom:role"] !== "admin") {
       return {
         error: NextResponse.json({ error: "Forbidden" }, { status: 403 }),

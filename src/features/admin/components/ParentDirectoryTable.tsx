@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPublicId } from "@/lib/publicId";
 import { adminTag } from "@/features/admin/components/ui/adminStyles";
 import {
   AdminDataTable,
@@ -27,7 +28,7 @@ export default function ParentDirectoryTable({ parents }: { parents: ParentDirec
         {
           label: "Parent",
           block: true,
-          render: (parent) => <AdminPerson name={parent.name} meta={parent.email} />,
+          render: (parent) => <AdminPerson name={parent.name} meta={`${formatPublicId("parent", parent.publicNo)} · ${parent.email}`} />,
         },
         {
           label: "Location",

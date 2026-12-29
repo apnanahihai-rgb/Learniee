@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPublicId } from "@/lib/publicId";
 import { CalendarClock, Clock, GraduationCap, MapPin } from "lucide-react";
 
 import ChildAvatar from "@/features/parent/components/ChildAvatar";
@@ -33,7 +34,7 @@ export default function ClassHeader({ enrollment }: Props) {
             <h1 className="font-heading text-xl sm:text-2xl font-bold leading-snug">{title}</h1>
             <p className="text-sm text-white/80 mt-0.5">
               {enrollment.subject && enrollment.subject !== title ? `${enrollment.subject} · ` : ""}
-              for {enrollment.studentName}
+              for {enrollment.studentName} · Tuition ID {formatPublicId("tuition", enrollment.publicNo)}
             </p>
           </div>
 

@@ -8,6 +8,7 @@ import { isBackgroundRefresh } from "@/lib/refreshBus";
 export interface TeacherDirectoryRow {
   photoUrl?: string | null;
   id: string;
+  publicNo: number;
   name: string;
   email: string;
   phone: string | null;

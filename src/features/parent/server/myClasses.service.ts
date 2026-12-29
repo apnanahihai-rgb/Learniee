@@ -225,6 +225,7 @@ export async function getClassDetail(
     where: { id: enrollmentId, parentId },
     select: {
       id: true,
+      publicNo: true,
       status: true,
       isLegacy: true,
       subject: true,
@@ -307,6 +308,7 @@ export async function getClassDetail(
   return {
     enrollment: {
       id: enrollment.id,
+      publicNo: enrollment.publicNo,
       status: enrollment.status,
       courseId: enrollment.courseId,
       courseTitle: enrollment.course.courseTitle,

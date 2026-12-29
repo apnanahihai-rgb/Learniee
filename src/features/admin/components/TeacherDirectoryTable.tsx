@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPublicId } from "@/lib/publicId";
 import { adminTag, type AdminTagColor } from "@/features/admin/components/ui/adminStyles";
 import {
   AdminDataTable,
@@ -34,7 +35,7 @@ export default function TeacherDirectoryTable({ teachers }: { teachers: TeacherD
         {
           label: "Teacher",
           block: true,
-          render: (teacher) => <AdminPerson name={teacher.name} meta={teacher.email} photoUrl={teacher.photoUrl} />,
+          render: (teacher) => <AdminPerson name={teacher.name} meta={`${formatPublicId("teacher", teacher.publicNo)} · ${teacher.email}`} photoUrl={teacher.photoUrl} />,
         },
         {
           label: "Location",

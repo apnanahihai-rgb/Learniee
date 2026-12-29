@@ -7,6 +7,7 @@ import { isBackgroundRefresh } from "@/lib/refreshBus";
 
 export interface ParentDirectoryRow {
   id: string;
+  publicNo: number;
   name: string;
   email: string;
   phone: string | null;

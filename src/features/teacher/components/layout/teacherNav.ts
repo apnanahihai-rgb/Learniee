@@ -6,6 +6,7 @@ import {
   Calendar,
   CalendarClock,
   Clock,
+  FileText,
   FolderOpen,
   Inbox,
   Landmark,
@@ -149,6 +150,7 @@ export const TEACHER_NAV_CONFIG: RoleNavConfig = {
     },
 
     blogs: { id: "blogs", label: "Blogs", href: "/teacher/blogs", icon: Newspaper },
+    companyPapers: { id: "companyPapers", label: "Company papers", href: "/teacher/company-documents", icon: FileText },
     help: { id: "help", label: "Help", href: "/teacher/complain", icon: LifeBuoy },
   },
   groups: [
@@ -159,7 +161,7 @@ export const TEACHER_NAV_CONFIG: RoleNavConfig = {
     { label: "Schedule", ids: ["calendar", "availability", "leaveReschedule"] },
     { label: "Earnings", ids: ["earnings", "bank", "calculator"] },
     { label: "Account", ids: ["profile", "settings"] },
-    { ids: ["blogs", "help"] },
+    { ids: ["blogs", "companyPapers", "help"] },
   ],
   bottomIds: ["home", "classes", "enrollmentRequests", "calendar"],
 };

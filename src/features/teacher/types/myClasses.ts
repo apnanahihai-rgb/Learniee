@@ -84,6 +84,8 @@ export interface TeacherClassRoster {
 export interface TeacherStudentDetailView {
   enrollment: {
     id: string;
+    publicNo: number;
+    studentPublicNo: number;
     status: string;
     courseId: string;
     courseTitle: string | null;

@@ -1,5 +1,6 @@
 "use client";
 
+import FavouriteButton from "@/features/parent/components/FavouriteButton";
 import { Suspense, useMemo } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -82,6 +83,11 @@ export default function CourseDetailPage() {
       >
         <ArrowLeft size={16} /> Back to dashboard
       </Link>
+
+      <div className="mb-4 flex flex-wrap justify-end gap-2">
+        <FavouriteButton kind="course" id={course.id} label="Favourite course" />
+        <FavouriteButton kind="teacher" id={course.teacherId} label="Favourite teacher" />
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* MAIN COLUMN */}

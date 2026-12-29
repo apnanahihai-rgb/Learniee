@@ -66,6 +66,7 @@ export async function createStudentForParent(
 async function toStudentProfile(student: any) {
   return {
     id: student.id,
+    publicNo: student.publicNo,
     firstName: student.firstName,
     lastName: student.lastName,
     visibleName: student.visibleName,

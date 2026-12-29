@@ -1,5 +1,6 @@
 "use client";
 
+import FavouriteButton from "@/features/parent/components/FavouriteButton";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, GraduationCap, Loader2, MapPin, Star, Video } from "lucide-react";
@@ -61,6 +62,13 @@ export default function TeacherProfilePage({
   return (
     <div className="p-4 sm:p-8 max-w-6xl mx-auto">
       {back}
+
+      {/* Only the parent view passes courseBasePath, so only parents get the heart. */}
+      {courseBasePath && (
+        <div className="mb-3 flex justify-end">
+          <FavouriteButton kind="teacher" id={teacherId} label="Favourite teacher" />
+        </div>
+      )}
 
       {/* Hero */}
       <header className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-light to-brand-dark p-6 sm:p-10 text-white">

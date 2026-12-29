@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { BadgeCheck, Search, SearchX, Star } from "lucide-react";
 
+import FavouriteButton from "@/features/parent/components/FavouriteButton";
+import { useFavourites } from "@/features/parent/hooks/useFavourites";
 import { useApprovedCourses } from "@/features/parent/hooks/useApprovedCourses";
 import { usePagedList } from "@/features/shared/hooks/usePagedList";
 import ShowMoreButton from "@/features/shared/components/ShowMoreButton";
@@ -79,6 +81,7 @@ function TeacherCard({ t }: { t: TeacherSummary }) {
             </span>
           )}
         </div>
+        <FavouriteButton kind="teacher" id={t.id} className="ml-auto self-start" />
       </div>
 
       {t.qualifications && (
@@ -133,8 +136,11 @@ function TeacherCard({ t }: { t: TeacherSummary }) {
  * "Teachers" tab. There is no teacher-directory API, so the list is built from
  * the teachers behind the approved courses the parent can already see.
  */
-export default function TeachersView() {
-  const { courses, loading, error } = useApprovedCourses();
+export default function TeachersView({ favouritesOnly = false }: { favouritesOnly?: boolean }) {
+  const { courses, loading: coursesLoading, error: coursesError } = useApprovedCourses();
+  const favourites = useFavourites();
+  const loading = coursesLoading || (favouritesOnly && favourites.loading);
+  const error = coursesError || favourites.error;
   const [q, setQ] = useState("");
   const [subject, setSubject] = useState("All");
   const [sort, setSort] = useState<SortKey>("rating");
@@ -181,6 +187,7 @@ export default function TeachersView() {
   const list = useMemo(() => {
     const l = teachers.filter(
       (t) =>
+        (!favouritesOnly || favourites.teacherIds.includes(t.id)) &&
         (activeSubject === "All" || t.subjects.includes(activeSubject)) &&
         matchesSearch(q, t.name, t.subjects.join(" "), t.qualifications, t.city),
     );
@@ -192,7 +199,7 @@ export default function TeachersView() {
           ? (a, b) => a.name.localeCompare(b.name)
           : (a, b) => (b.rating ?? 0) - (a.rating ?? 0) || b.reviewCount - a.reviewCount,
     );
-  }, [teachers, q, activeSubject, sort]);
+  }, [teachers, q, activeSubject, sort, favouritesOnly, favourites.teacherIds]);
 
   const paged = usePagedList(list, 12, `${q}|${activeSubject}|${sort}`);
 
@@ -261,8 +268,12 @@ export default function TeachersView() {
           {list.length === 0 ? (
             <PdEmpty
               icon={SearchX}
-              title="No teachers match"
-              text="Try another subject or search term."
+              title={favouritesOnly && favourites.teacherIds.length === 0 ? "No favourite teachers yet" : "No teachers match"}
+              text={
+                favouritesOnly && favourites.teacherIds.length === 0
+                  ? "Tap the heart on a teacher to save them here."
+                  : "Try another subject or search term."
+              }
               action={
                 <button
                   type="button"

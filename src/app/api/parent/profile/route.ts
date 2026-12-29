@@ -24,6 +24,7 @@ export async function GET(req: Request) {
       },
       select: {
         id: true,
+        publicNo: true,
         firstName: true,
         lastName: true,
         visibleName: true,
@@ -121,6 +122,7 @@ export async function PATCH(req: Request) {
       data,
       select: {
         id: true,
+        publicNo: true,
         firstName: true,
         lastName: true,
         visibleName: true,

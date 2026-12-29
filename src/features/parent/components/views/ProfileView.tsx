@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPublicId } from "@/lib/publicId";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Check, Lock, MapPin, MessageSquare, Plus, User } from "lucide-react";
 
@@ -243,6 +244,9 @@ export default function ProfileView() {
           </p>
         )}
         <p className="mb-1.5 max-w-full truncate text-[13px] text-pd-ink2">{profile.email}</p>
+        <p className="mb-1.5 text-[13px] font-semibold text-pd-ink2">
+          Parent ID {formatPublicId("parent", profile.publicNo)}
+        </p>
         <Tag tone="violet">Member since {dLong(profile.createdAt)}</Tag>
 
         <div className="mt-4 w-full border-t border-pd-line pt-4 text-left">

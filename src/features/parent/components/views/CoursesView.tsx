@@ -2,8 +2,10 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Search, SearchX } from "lucide-react";
+import { Heart, Search, SearchX } from "lucide-react";
 
+import FavouriteButton from "@/features/parent/components/FavouriteButton";
+import { useFavourites } from "@/features/parent/hooks/useFavourites";
 import { useApprovedCourses } from "@/features/parent/hooks/useApprovedCourses";
 import { useUrlSearch } from "@/features/shared/hooks/useUrlSearch";
 import { usePagedList } from "@/features/shared/hooks/usePagedList";
@@ -101,6 +103,7 @@ function CourseCard({ course }: { course: ParentCourse }) {
         <div className="flex min-w-0 items-center gap-2 text-[13px] font-bold text-pd-ink2">
           <NeutralAvatar name={name} small photoUrl={course.teacher.photoUrl} />
           <span className="truncate">{name}</span>
+          <FavouriteButton kind="course" id={course.id} className="relative z-10 ml-auto" />
         </div>
 
         {group && (
@@ -149,6 +152,8 @@ interface CoursesViewProps {
    * courses only; "group" (My classes > Group classes) shows group classes only.
    */
   kind?: "single" | "group";
+  /** Only the parent's saved courses, one-on-one and group alike. */
+  favouritesOnly?: boolean;
 }
 
 /**
@@ -156,12 +161,18 @@ interface CoursesViewProps {
  * filterable by subject. Group classes live under My classes, so they are
  * kept out of Find a course.
  */
-export default function CoursesView({ kind = "single" }: CoursesViewProps) {
-  const { courses: allCourses, loading, error } = useApprovedCourses();
+export default function CoursesView({ kind = "single", favouritesOnly = false }: CoursesViewProps) {
+  const { courses: allCourses, loading: coursesLoading, error: coursesError } = useApprovedCourses();
+  const favourites = useFavourites();
+  const loading = coursesLoading || (favouritesOnly && favourites.loading);
+  const error = coursesError || favourites.error;
   const groupOnly = kind === "group";
   const courses = useMemo(
-    () => allCourses.filter((c) => isGroupType(c.type) === groupOnly),
-    [allCourses, groupOnly],
+    () =>
+      allCourses.filter((c) =>
+        favouritesOnly ? favourites.courseIds.includes(c.id) : isGroupType(c.type) === groupOnly,
+      ),
+    [allCourses, groupOnly, favouritesOnly, favourites.courseIds],
   );
 
   const [subject, setSubject] = useState("All");
@@ -234,6 +245,17 @@ export default function CoursesView({ kind = "single" }: CoursesViewProps) {
 
       {loading ? (
         <GridSkeleton />
+      ) : favouritesOnly && courses.length === 0 ? (
+        <PdEmpty
+          icon={Heart}
+          title="No favourite courses yet"
+          text="Tap the heart on a course to save it here."
+          action={
+            <Link href="/parent/courses" className={PD_BTN_SEC}>
+              Find a course
+            </Link>
+          }
+        />
       ) : list.length === 0 ? (
         <PdEmpty
           icon={SearchX}

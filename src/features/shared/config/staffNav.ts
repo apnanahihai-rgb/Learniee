@@ -1,4 +1,4 @@
-import { AlertCircle, KeyRound, LayoutDashboard, type LucideIcon } from "lucide-react";
+import { AlertCircle, FileText, KeyRound, LayoutDashboard, type LucideIcon } from "lucide-react";
 
 export type StaffRoleKey = "hr" | "it";
 
@@ -23,6 +23,7 @@ export const STAFF_NAV: Record<StaffRoleKey, StaffNavConfig> = {
     items: [
       { label: "Overview", href: "/hr", icon: LayoutDashboard },
       { label: "Complaints", href: "/hr/complaints", icon: AlertCircle },
+      { label: "Company papers", href: "/hr/company-documents", icon: FileText },
     ],
   },
   it: {
@@ -32,6 +33,7 @@ export const STAFF_NAV: Record<StaffRoleKey, StaffNavConfig> = {
       { label: "Overview", href: "/it", icon: LayoutDashboard },
       { label: "Account access", href: "/it/account-access", icon: KeyRound },
       { label: "Complaints", href: "/it/complaints", icon: AlertCircle },
+      { label: "Company papers", href: "/it/company-documents", icon: FileText },
     ],
   },
 };

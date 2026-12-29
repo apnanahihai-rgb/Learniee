@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 export interface TeacherProfileData {
   id: string;
+  publicNo: number;
   firstName: string;
   lastName: string;
   visibleName: string | null;

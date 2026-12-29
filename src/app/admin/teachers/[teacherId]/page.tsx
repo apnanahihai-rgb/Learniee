@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPublicId } from "@/lib/publicId";
 import { useParams } from "next/navigation";
 
 import { useTeacherApplication } from "@/features/admin/hooks/useTeacherApplication";
@@ -43,7 +44,7 @@ export default function AdminTeacherApplicationPage() {
           { label: fullName },
         ]}
         title={fullName}
-        description={teacher?.email}
+        description={teacher ? `${formatPublicId("teacher", teacher.publicNo)} · ${teacher.email}` : undefined}
       />
 
       {loading && <AdminLoading message="Loading application…" />}

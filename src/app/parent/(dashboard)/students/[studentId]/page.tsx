@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPublicId } from "@/lib/publicId";
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -92,9 +93,12 @@ export default function StudentProfilePage() {
           />
 
           <div className="w-full min-w-0 flex-1">
-            <h1 className="mb-3 text-center font-heading text-xl font-semibold text-pd-ink sm:text-left">
+            <h1 className="text-center font-heading text-xl font-semibold text-pd-ink sm:text-left">
               {displayName}
             </h1>
+            <p className="mb-3 text-center text-[13px] text-pd-ink3 sm:text-left">
+              Child ID {formatPublicId("child", student.publicNo)}
+            </p>
 
             <div className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
               <InlineField label="First name" required value={student.firstName} onSave={(v) => updateStudent({ firstName: v })} />

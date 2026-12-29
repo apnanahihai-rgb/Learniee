@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import PdHubTabs from "@/features/parent/components/PdHubTabs";
 import CoursesView from "@/features/parent/components/views/CoursesView";
 import TeachersView from "@/features/parent/components/views/TeachersView";
+import FavouritesView from "@/features/parent/components/views/FavouritesView";
 import RequestClassView from "@/features/parent/components/views/RequestClassView";
 
 export default function ParentFindCourseHubPage() {
@@ -18,6 +19,7 @@ export default function ParentFindCourseHubPage() {
         tabs={[
           { key: "courses", label: "Courses", content: <CoursesView /> },
           { key: "teachers", label: "Teachers", content: <TeachersView /> },
+          { key: "favourites", label: "Favourites", content: <FavouritesView /> },
           { key: "request", label: "Request a class", content: <RequestClassView /> },
         ]}
       />

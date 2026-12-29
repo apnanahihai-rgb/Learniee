@@ -7,6 +7,7 @@ import {
   CalendarOff,
   ClipboardCheck,
   CreditCard,
+  FileText,
   Flag,
   FolderOpen,
   GraduationCap,
@@ -104,6 +105,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     label: "Records",
     items: [
       { label: "Communities", href: "/admin/communities", icon: Megaphone },
+      { label: "Company papers", href: "/admin/company-documents", icon: FileText },
       { label: "Resource library", href: "/admin/resources", icon: FolderOpen },
       { label: "Activity log", href: "/admin/activity-logs", icon: History },
     ],

@@ -55,6 +55,7 @@ export const ACCOUNTS_NAV: AccountsNavGroup[] = [
     items: [
       { label: "Analytics", href: "/accounts/analytics", icon: PieChart },
       { label: "Complaints", href: "/accounts/complaints", icon: AlertCircle },
+      { label: "Company papers", href: "/accounts/company-documents", icon: FileText },
     ],
   },
 ];

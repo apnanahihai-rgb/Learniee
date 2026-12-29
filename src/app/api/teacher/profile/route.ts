@@ -7,6 +7,7 @@ import { getTeacherRatingSummary } from "@/features/shared/server/review.service
 
 const PROFILE_SELECT = {
   id: true,
+  publicNo: true,
   firstName: true,
   lastName: true,
   visibleName: true,

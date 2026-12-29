@@ -43,6 +43,7 @@ export const UPLOAD_FOLDERS = {
   RESOURCES: "resources",
   BLOG_IMAGES: "blog-images",
   COMMUNITY_FILES: "community-files",
+  COMPANY_DOCUMENTS: "company-documents",
 } as const;
 
 export type UploadFolder =
@@ -95,6 +96,7 @@ export const MAX_UPLOAD_BYTES: Record<UploadFolder, number> = {
   "course-media": 100 * MB,
   resources: 100 * MB,
   "community-files": 100 * MB,
+  "company-documents": 25 * MB,
 };
 
 /**

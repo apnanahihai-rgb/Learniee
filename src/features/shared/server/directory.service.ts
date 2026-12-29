@@ -24,6 +24,7 @@ export interface TeacherDirectoryRow {
   /** Presigned profile photo, null if none. */
   photoUrl: string | null;
   id: string;
+  publicNo: number;
   name: string;
   email: string;
   phone: string | null;
@@ -55,6 +56,7 @@ export async function getTeacherDirectory(): Promise<{
     prisma.teacher.findMany({
       select: {
         id: true,
+        publicNo: true,
         firstName: true,
         lastName: true,
         visibleName: true,
@@ -95,6 +97,7 @@ export async function getTeacherDirectory(): Promise<{
   return {
     teachers: teachers.map((t) => ({
       id: t.id,
+      publicNo: t.publicNo,
       name: displayName(t),
       photoUrl: photos.get(t.id) ?? null,
       email: t.email,
@@ -127,6 +130,7 @@ export async function getTeacherDirectory(): Promise<{
 
 export interface ParentDirectoryRow {
   id: string;
+  publicNo: number;
   name: string;
   email: string;
   phone: string | null;
@@ -154,6 +158,7 @@ export async function getParentDirectory(): Promise<{
     prisma.parentProfile.findMany({
       select: {
         id: true,
+        publicNo: true,
         firstName: true,
         lastName: true,
         visibleName: true,
@@ -183,6 +188,7 @@ export async function getParentDirectory(): Promise<{
   return {
     parents: parents.map((p) => ({
       id: p.id,
+      publicNo: p.publicNo,
       name: displayName(p),
       email: p.email,
       phone: p.phone,

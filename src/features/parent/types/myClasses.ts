@@ -104,6 +104,7 @@ export interface ClassTeacherInfo {
 export interface ClassDetailView {
   enrollment: {
     id: string;
+    publicNo: number;
     status: string;
     courseId: string;
     courseTitle: string | null;

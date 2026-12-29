@@ -15,6 +15,7 @@ const FOLDER_LABELS: Record<string, string> = {
   resources: "Resource library",
   "blog-images": "Blog images",
   "community-files": "Community files",
+  "company-documents": "Company papers",
   recordings: "Class recordings",
 };
 

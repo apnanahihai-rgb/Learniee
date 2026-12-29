@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPublicId } from "@/lib/publicId";
 import EnrollmentApprovalCard, {
   formatRupees,
 } from "@/features/admin/components/EnrollmentApprovalCard";
@@ -38,6 +39,7 @@ export default function AdminEnrollmentsPage() {
         parent,
         child,
         enrollment.parent.email,
+        formatPublicId("tuition", enrollment.publicNo),
         isGroupType(enrollment.course.type) ? "group class" : "",
         formatRupees(enrollment.amountPaid),
       ]

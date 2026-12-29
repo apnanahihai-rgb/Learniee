@@ -9,7 +9,8 @@ export type UploadFolder =
   | "homework"
   | "resources"
   | "blog-images"
-  | "community-files";
+  | "community-files"
+  | "company-documents";
 
 interface UploadOptions {
   file: File;

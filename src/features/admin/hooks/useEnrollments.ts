@@ -5,6 +5,7 @@ import { useAutoRefresh } from "@/features/shared/hooks/useAutoRefresh";
 import { isBackgroundRefresh } from "@/lib/refreshBus";
 
 export interface AdminEnrollment {
+  publicNo: number;
   id: string;
   status: string;
   sessionsPerMonth: number;

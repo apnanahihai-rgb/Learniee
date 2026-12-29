@@ -46,6 +46,7 @@ export const BOARD_OTHER = "Other";
  */
 export interface StudentProfile {
   id: string;
+  publicNo: number;
   firstName: string;
   lastName: string;
   visibleName: string | null;

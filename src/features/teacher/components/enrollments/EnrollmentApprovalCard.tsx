@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPublicId } from "@/lib/publicId";
 import { BookOpen, MessageCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -102,6 +103,9 @@ export default function EnrollmentApprovalCard({
         <div className="min-w-0">
           <p className="font-semibold text-gray-800 truncate">
             {enrollment.course.courseTitle ?? "Untitled course"}
+          </p>
+          <p className="text-xs text-gray-500">
+            Tuition ID {formatPublicId("tuition", enrollment.publicNo)}
           </p>
           <p className="text-sm text-gray-500 truncate">
             {displayName(enrollment.parent)} — child:{" "}

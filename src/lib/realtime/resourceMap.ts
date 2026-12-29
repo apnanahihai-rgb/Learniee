@@ -266,6 +266,9 @@ export const RESOURCE_MAP: Record<string, ResourceRule> = {
     paths: ["/api/parent/complaints", "/api/teacher/complaints", "/api/admin/complaints", "/api/staff/complaints"],
   },
   BlogPost: { scope: "owner", paths: ["/api/teacher/blogs", "/api/admin/blogs"] },
+  FavouriteCourse: { scope: "owner", paths: ["/api/parent/favourites"] },
+  FavouriteTeacher: { scope: "owner", paths: ["/api/parent/favourites"] },
+  CompanyDocument: { scope: "all", paths: ["/api/company-documents"] },
   Notification: { scope: "owner", paths: ["/api/notifications"] },
   ActivityLog: { scope: "all", paths: ["/api/admin/activity-logs"] },
 };

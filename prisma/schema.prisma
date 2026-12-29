@@ -7,6 +7,10 @@ datasource db {
 }
 
 model ParentProfile {
+  favouriteCourses  FavouriteCourse[]
+  favouriteTeachers FavouriteTeacher[]
+  /// Human-readable ID number, shown as PAR-000001 (src/lib/publicId.ts).
+  publicNo Int @unique @default(autoincrement())
   id                  String              @id @default(uuid())
   cognitoSub          String              @unique
   firstName           String
@@ -81,6 +85,8 @@ model Admin {
 }
 
 model Student {
+  /// Human-readable ID number, shown as CHD-000001 (src/lib/publicId.ts).
+  publicNo Int @unique @default(autoincrement())
   id                   String         @id @default(uuid())
   parentId             String
   firstName            String
@@ -111,6 +117,9 @@ model Student {
 }
 
 model Teacher {
+  favouritedBy FavouriteTeacher[]
+  /// Human-readable ID number, shown as TCH-000001 (src/lib/publicId.ts).
+  publicNo Int @unique @default(autoincrement())
   id                 String                @id @default(uuid())
   cognitoId          String                @unique
   email              String                @unique
@@ -284,6 +293,7 @@ enum GroupRecurrence {
 }
 
 model Course {
+  favouritedBy FavouriteCourse[]
   id              String        @id @default(uuid())
   teacherId       String
   category        String?
@@ -606,6 +616,8 @@ model DemoBooking {
 /// src/features/shared/server/enrollmentApproval.service.ts for the
 /// full state machine.
 model Enrollment {
+  /// Human-readable ID number, shown as TUI-000001 (src/lib/publicId.ts).
+  publicNo Int @unique @default(autoincrement())
   id                         String               @id @default(uuid())
   studentId                  String
   parentId                   String
@@ -2902,4 +2914,53 @@ model ClassRecording {
   @@index([courseId, classStartsAt])
   @@index([classStartsAt])
   @@index([meetSpaceName])
+}
+
+/// Parent's saved courses (heart icon).
+model FavouriteCourse {
+  id        String        @id @default(uuid())
+  parentId  String
+  courseId  String
+  createdAt DateTime      @default(now())
+  parent    ParentProfile @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  course    Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([parentId, courseId])
+  @@index([courseId])
+}
+
+/// Parent's saved teachers (heart icon).
+model FavouriteTeacher {
+  id        String        @id @default(uuid())
+  parentId  String
+  teacherId String
+  createdAt DateTime      @default(now())
+  parent    ParentProfile @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  teacher   Teacher       @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@unique([parentId, teacherId])
+  @@index([teacherId])
+}
+
+/// Who may see a company paper. Admin always can.
+enum CompanyDocAudience {
+  TEACHER
+  STAFF
+  PARENT
+}
+
+model CompanyDocument {
+  id            String               @id @default(uuid())
+  title         String
+  description   String?
+  fileKey       String
+  fileName      String
+  contentType   String
+  sizeBytes     Int?
+  audiences     CompanyDocAudience[]
+  uploadedBySub String?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+
+  @@index([createdAt])
 }

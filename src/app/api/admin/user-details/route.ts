@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/verifyAdmin";
+import { formatPublicId } from "@/lib/publicId";
 
 export async function GET(req: NextRequest) {
   const admin = await requireAdmin();
@@ -20,7 +21,17 @@ export async function GET(req: NextRequest) {
       include: { students: true },
     });
     if (!parent) return NextResponse.json({ error: "Not found" }, { status: 404 });
-    return NextResponse.json({ user: parent });
+    const { publicNo, students, ...rest } = parent;
+    return NextResponse.json({
+      user: {
+        learnieeId: formatPublicId("parent", publicNo),
+        ...rest,
+        students: students.map(({ publicNo: childNo, ...student }) => ({
+          learnieeId: formatPublicId("child", childNo),
+          ...student,
+        })),
+      },
+    });
   }
 
  if (role === "teacher") {
@@ -39,7 +50,8 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  return NextResponse.json({ user: teacher });
+  const { publicNo, ...rest } = teacher;
+  return NextResponse.json({ user: { learnieeId: formatPublicId("teacher", publicNo), ...rest } });
 }
 
   return NextResponse.json({ error: "Invalid role" }, { status: 400 });

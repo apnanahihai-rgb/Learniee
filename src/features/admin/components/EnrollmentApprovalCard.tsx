@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPublicId } from "@/lib/publicId";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { MessageCircle } from "lucide-react";
@@ -58,6 +59,7 @@ export default function EnrollmentApprovalCard({ enrollment, waitingTag, busy, o
         <p className="mt-0.5 truncate text-[12.5px] text-pd-ink3">
           Parent {parent} · Teacher {teacher} · Child {child}
         </p>
+        <p className="text-[12px] text-pd-ink3">Tuition ID {formatPublicId("tuition", enrollment.publicNo)}</p>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {waitingTag}
           {isGroup && <span className={adminTag("violet")}>Group class</span>}
