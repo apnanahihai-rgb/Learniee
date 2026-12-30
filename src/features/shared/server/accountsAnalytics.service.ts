@@ -1,42 +1,31 @@
 import "server-only";
 
-import { LedgerPayoutStatus } from "@prisma/client";
+import { InvoiceType, LedgerPayoutStatus } from "@prisma/client";
+
+import { TEACHER_FAULT_CREDIT_REF } from "@/features/shared/server/cycleClose/teacherFaultCredit";
+import { INSTANT_REFUND_REFERENCE_TYPE } from "@/features/shared/server/enrollmentApproval/instantRefund";
 
 import { prisma } from "@/lib/prisma";
 import { round2 } from '@/lib/money';
 
 /**
- * Pie-chart-ready aggregates for the Accounts/Admin "Analytics" tab
- * (`AccountsAnalyticsPanel.tsx`). Deliberately reuses the same
- * "realized payout" definition `tuitionLedger.service.ts`'s
- * `getLedgerSummary()` already uses — a cycle only counts toward
- * Teacher Payouts / Platform Profit once it's `QUEUED_FOR_PAYMENT` or
- * `PAID`, not while it's still sitting in Verification/On-Hold —
- * instead of inventing a second definition of "realized" here.
+ * Aggregates for the Accounts/Admin "Analytics" tab.
  *
- * Everything below feeds ONE selectable pie chart on the frontend
- * (Profit & Loss / Expense Distribution / Revenue Breakdown / Payout
- * Status), all computed together so switching the dropdown doesn't
- * need a new request:
- *  - Expense distribution: where the money that leaves the platform
- *    actually goes (Teacher Payouts, Referral Rewards, manual Wallet
- *    credits/refunds). Wallet top-ups are excluded — that's a
- *    parent funding their own Wallet, not a platform expense.
- *  - Overall Accounts (P&L): total revenue split into what's paid out
- *    (Expense) vs. what the platform keeps (Profit), across Tuition +
- *    Demo revenue. Demo revenue has no teacher-share field on
- *    `DemoBooking` (see `03-DATA-MODEL.md`), so it's booked as pure
- *    platform profit here, same as everywhere else in this codebase.
- *  - Payout status: every `TuitionLedgerEntry` bucketed by its
- *    current `payoutStatus` (amount + row count) — this is the
- *    "Teacher Payout" detail view, independent of the realized/not
- *    split the P&L and Expense views use.
+ *  - Revenue: what parents PAID for a service, from the `Invoice` table (the
+ *    one record every payment path writes, card or wallet), dated by
+ *    `issuedAt`. Tuition = enrollment + renewal; Demo = paid demos + demo
+ *    coupons; Community = community joins. Wallet top-ups are NOT revenue:
+ *    they are counted when the wallet money is spent on a service. Amounts
+ *    are as charged (GST and fees included). Payments older than invoicing
+ *    are picked up from `Enrollment` / `DemoBooking`.
+ *  - Expense: realized Teacher Payouts (queued / processing / paid), money
+ *    returned to wallets (refunds, missed-class credits), referral rewards
+ *    and manual wallet credits.
+ *  - Platform profit: 30% ledger profit on realized cycles, plus demo and
+ *    community revenue (no teacher share on either).
+ *  - Payout status: TEACHER PAY (not the parent's price) by ledger status.
  *
- * All four are optionally scoped to a date range (`AccountsAnalyticsRange`)
- * for the "Overall Performance" period picker — not just the current
- * month. Ledger rows are scoped by `transactionDate`, demo bookings by
- * `paidAt`, and wallet credits by `createdAt`; omit `from`/`to` for the
- * previous (all-time) behavior.
+ * Omit `from`/`to` for all time. Ledger rows are scoped by `transactionDate`.
  */
 
 export interface AccountsAnalyticsRange {
@@ -54,16 +43,18 @@ export interface AccountsAnalytics {
   revenue: {
     tuitionRevenue: number;
     demoRevenue: number;
+    communityRevenue: number;
     totalRevenue: number;
   };
   expense: {
     teacherPayouts: number;
+    refunds: number;
     referralRewards: number;
     manualWalletCredits: number;
     totalExpense: number;
   };
   profit: {
-    /** 0.30 × Monthly_rate on realized (queued-for-payment/paid) cycles + demo revenue — the resolved Profits formula (`06` #1). Always >= 0 by construction. */
+    /** 0.30 × Monthly_rate on realized cycles (`06` #1) + demo and community revenue. */
     platformProfit: number;
   };
   /**
@@ -91,6 +82,49 @@ function dateFilter(range?: AccountsAnalyticsRange) {
   return filter;
 }
 
+/** Wallet `referenceType`s that give a parent their money back. */
+const REFUND_REFERENCE_TYPES = [
+  "REFUND_REQUEST",
+  INSTANT_REFUND_REFERENCE_TYPE,
+  TEACHER_FAULT_CREDIT_REF,
+];
+
+/**
+ * Paid enrollments and demo bookings that have no Invoice row (made before
+ * invoicing existed, or the receipt write failed).
+ */
+async function uninvoicedRevenue(paidAt: ReturnType<typeof dateFilter>) {
+  const [enrollments, demos, invoiced] = await Promise.all([
+    prisma.enrollment.findMany({
+      where: paidAt ? { paidAt } : {},
+      select: { id: true, amountPaid: true },
+    }),
+    prisma.demoBooking.findMany({
+      where: {
+        isPaid: true,
+        razorpayPaymentId: { not: null },
+        ...(paidAt ? { paidAt } : {}),
+      },
+      select: { id: true, amount: true },
+    }),
+    prisma.invoice.findMany({
+      where: { referenceType: { in: ["ENROLLMENT", "DEMO_BOOKING"] } },
+      select: { referenceId: true },
+    }),
+  ]);
+
+  const done = new Set(invoiced.map((i) => i.referenceId));
+
+  return {
+    tuition: enrollments
+      .filter((e) => !done.has(e.id))
+      .reduce((sum, e) => sum + Number(e.amountPaid), 0),
+    demo: demos
+      .filter((d) => !done.has(d.id))
+      .reduce((sum, d) => sum + Number(d.amount ?? 0), 0),
+  };
+}
+
 export async function getAccountsAnalytics(
   range?: AccountsAnalyticsRange,
 ): Promise<AccountsAnalytics> {
@@ -100,71 +134,69 @@ export async function getAccountsAnalytics(
     LedgerPayoutStatus.PAID,
   ];
 
-  const transactionDate = dateFilter(range);
-  const paidAt = dateFilter(range);
-  const createdAt = dateFilter(range);
+  const period = dateFilter(range);
+  const transactionDate = period ? { transactionDate: period } : {};
+  const createdAt = period ? { createdAt: period } : {};
 
-  const [ledgerTotalAgg, ledgerRealizedAgg, demoAgg, walletAgg, payoutStatusAgg] =
-    await Promise.all([
-      prisma.tuitionLedgerEntry.aggregate({
-        where: transactionDate ? { transactionDate } : undefined,
-        _sum: { totalAmount: true },
-      }),
-      prisma.tuitionLedgerEntry.aggregate({
-        where: {
-          payoutStatus: { in: realizedStatuses },
-          ...(transactionDate ? { transactionDate } : {}),
-        },
-        _sum: { monthlyTeacherPay: true, profits: true },
-      }),
-      prisma.demoBooking.aggregate({
-        where: {
-          isPaid: true,
-          razorpayPaymentId: { not: null },
-          ...(paidAt ? { paidAt } : {}),
-        },
-        _sum: { amount: true },
-      }),
-      prisma.walletTransaction.groupBy({
-        by: ["referenceType"],
-        where: {
-          type: "CREDIT",
-          referenceType: { in: ["referral", "MANUAL_ADJUSTMENT"] },
-          ...(createdAt ? { createdAt } : {}),
-        },
-        _sum: { amount: true },
-      }),
-      prisma.tuitionLedgerEntry.groupBy({
-        by: ["payoutStatus"],
-        where: transactionDate ? { transactionDate } : undefined,
-        _sum: { totalAmount: true },
-        _count: { _all: true },
-      }),
-    ]);
+  const [invoiceAgg, legacy, ledgerAgg, walletAgg, payoutStatusAgg] = await Promise.all([
+    prisma.invoice.groupBy({
+      by: ["type"],
+      where: period ? { issuedAt: period } : undefined,
+      _sum: { amount: true },
+    }),
+    uninvoicedRevenue(period),
+    prisma.tuitionLedgerEntry.aggregate({
+      where: { payoutStatus: { in: realizedStatuses }, ...transactionDate },
+      _sum: { monthlyTeacherPay: true, profits: true },
+    }),
+    prisma.walletTransaction.groupBy({
+      by: ["referenceType", "type"],
+      where: {
+        referenceType: { in: [...REFUND_REFERENCE_TYPES, "referral", "MANUAL_ADJUSTMENT"] },
+        ...createdAt,
+      },
+      _sum: { amount: true },
+    }),
+    prisma.tuitionLedgerEntry.groupBy({
+      by: ["payoutStatus"],
+      where: transactionDate,
+      _sum: { monthlyTeacherPay: true },
+      _count: { _all: true },
+    }),
+  ]);
 
-  const tuitionRevenue = Number(ledgerTotalAgg._sum.totalAmount ?? 0);
-  const teacherPayouts = Number(ledgerRealizedAgg._sum.monthlyTeacherPay ?? 0);
-  const ledgerProfit = Number(ledgerRealizedAgg._sum.profits ?? 0);
-  const demoRevenue = Number(demoAgg._sum.amount ?? 0);
+  const invoiced = (...types: InvoiceType[]) =>
+    invoiceAgg
+      .filter((row) => types.includes(row.type))
+      .reduce((sum, row) => sum + Number(row._sum.amount ?? 0), 0);
 
-  const referralRewards = Number(
-    walletAgg.find((w) => w.referenceType === "referral")?._sum.amount ?? 0,
-  );
-  const manualWalletCredits = Number(
-    walletAgg.find((w) => w.referenceType === "MANUAL_ADJUSTMENT")?._sum.amount ?? 0,
-  );
+  // Net of take-backs (a DEBIT under the same reference type).
+  const walletNet = (...referenceTypes: string[]) =>
+    walletAgg
+      .filter((w) => w.referenceType !== null && referenceTypes.includes(w.referenceType))
+      .reduce(
+        (sum, w) => sum + (w.type === "CREDIT" ? 1 : -1) * Number(w._sum.amount ?? 0),
+        0,
+      );
 
-  const totalExpense = teacherPayouts + referralRewards + manualWalletCredits;
-  const totalRevenue = tuitionRevenue + demoRevenue;
-  // Demo revenue has no teacher-share — it's pure platform profit, same as
-  // the rest of the app (see file header). Unchanged from before this patch.
-  const platformProfit = ledgerProfit + demoRevenue;
-  // Net cash view (new) — see the `net` field doc-comment above.
+  const tuitionRevenue =
+    invoiced(InvoiceType.ENROLLMENT_PAYMENT, InvoiceType.CYCLE_RENEWAL_PAYMENT) + legacy.tuition;
+  const demoRevenue =
+    invoiced(InvoiceType.DEMO_BOOKING_PAYMENT, InvoiceType.DEMO_COUPON_PURCHASE) + legacy.demo;
+  const communityRevenue = invoiced(InvoiceType.COMMUNITY_PAYMENT);
+  const teacherPayouts = Number(ledgerAgg._sum.monthlyTeacherPay ?? 0);
+  const refunds = walletNet(...REFUND_REFERENCE_TYPES);
+  const referralRewards = walletNet("referral");
+  const manualWalletCredits = walletNet("MANUAL_ADJUSTMENT");
+
+  const totalExpense = teacherPayouts + refunds + referralRewards + manualWalletCredits;
+  const totalRevenue = tuitionRevenue + demoRevenue + communityRevenue;
+  const platformProfit = Number(ledgerAgg._sum.profits ?? 0) + demoRevenue + communityRevenue;
   const netResult = totalRevenue - totalExpense;
 
   const payoutStatusBreakdown: PayoutStatusSlice[] = payoutStatusAgg.map((row) => ({
     status: row.payoutStatus,
-    amount: round2(Number(row._sum.totalAmount ?? 0)),
+    amount: round2(Number(row._sum.monthlyTeacherPay ?? 0)),
     count: row._count._all,
   }));
 
@@ -172,10 +204,12 @@ export async function getAccountsAnalytics(
     revenue: {
       tuitionRevenue: round2(tuitionRevenue),
       demoRevenue: round2(demoRevenue),
+      communityRevenue: round2(communityRevenue),
       totalRevenue: round2(totalRevenue),
     },
     expense: {
       teacherPayouts: round2(teacherPayouts),
+      refunds: round2(refunds),
       referralRewards: round2(referralRewards),
       manualWalletCredits: round2(manualWalletCredits),
       totalExpense: round2(totalExpense),

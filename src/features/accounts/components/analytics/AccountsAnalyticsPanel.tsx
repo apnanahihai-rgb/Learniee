@@ -58,13 +58,13 @@ export default function AccountsAnalyticsPanel() {
                 label: "Total revenue",
                 value: currency.format(analytics.revenue.totalRevenue),
                 tone: "good",
-                note: "Tuition + Demo",
+                note: "Tuition + Demo + Community",
               },
               {
                 label: "Total expense",
                 value: currency.format(analytics.expense.totalExpense),
                 tone: "bad",
-                note: "Payouts + Rewards + Wallet",
+                note: "Payouts + Refunds + Rewards + Wallet",
               },
               {
                 label: isProfit ? "Net profit" : "Net loss",
@@ -78,7 +78,7 @@ export default function AccountsAnalyticsPanel() {
                 label: "Platform profit",
                 value: currency.format(analytics.profit.platformProfit),
                 tone: "brand",
-                note: "Resolved 70/30 ledger formula",
+                note: "30% of classes + demo + community",
               },
             ]}
           />

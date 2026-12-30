@@ -16,10 +16,12 @@ export interface AccountsAnalytics {
   revenue: {
     tuitionRevenue: number;
     demoRevenue: number;
+    communityRevenue: number;
     totalRevenue: number;
   };
   expense: {
     teacherPayouts: number;
+    refunds: number;
     referralRewards: number;
     manualWalletCredits: number;
     totalExpense: number;
