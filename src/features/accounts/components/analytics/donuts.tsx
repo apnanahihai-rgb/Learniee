@@ -53,14 +53,13 @@ export function RevenueVsExpenseDonut({ analytics }: { analytics: Analytics }) {
   );
 }
 
-/** Revenue composition: Tuition, Demo, Community, tinted from the revenue hue. */
+/** Revenue composition: Tuition vs. Demo, tinted from the revenue hue. */
 export function RevenueCompositionDonut({ analytics }: { analytics: Analytics }) {
   if (!analytics) return null;
 
   const slices: PieChartSlice[] = [
     { label: "Tuition", value: analytics.revenue.tuitionRevenue, color: REVENUE_TINTS[0] },
     { label: "Demo", value: analytics.revenue.demoRevenue, color: REVENUE_TINTS[1] },
-    { label: "Community", value: analytics.revenue.communityRevenue, color: REVENUE_TINTS[2] },
   ];
 
   return (
@@ -70,13 +69,12 @@ export function RevenueCompositionDonut({ analytics }: { analytics: Analytics })
   );
 }
 
-/** Expense composition: Payouts / Refunds / Referral Rewards / Wallet Credits. */
+/** Expense composition: Payouts / Referral Rewards / Wallet Credits. */
 export function ExpenseCompositionDonut({ analytics }: { analytics: Analytics }) {
   if (!analytics) return null;
 
   const slices: PieChartSlice[] = [
     { label: "Teacher payouts", value: analytics.expense.teacherPayouts, color: EXPENSE_TINTS[0] },
-    { label: "Refunds to wallet", value: analytics.expense.refunds, color: EXPENSE_TINTS[3] },
     { label: "Referral rewards", value: analytics.expense.referralRewards, color: EXPENSE_TINTS[1] },
     { label: "Wallet credits", value: analytics.expense.manualWalletCredits, color: EXPENSE_TINTS[2] },
   ];
@@ -101,7 +99,7 @@ export function PayoutStatusDonut({ analytics }: { analytics: Analytics }) {
   return (
     <DonutPanel
       title="Teacher Payout Status"
-      description="Teacher pay on each Tuition Ledger row for the period, by payout status."
+      description="Every Tuition Ledger row for the period, by current payout status."
     >
       <PieChart slices={slices} ariaLabel="Payout status donut" />
     </DonutPanel>

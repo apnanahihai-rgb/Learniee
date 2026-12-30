@@ -18,11 +18,6 @@ interface AccountsOverviewProps {
   summary: {
     totalTuitionRevenue: number;
     totalDemoRevenue: number;
-    totalCommunityRevenue: number;
-    totalRevenue: number;
-    totalExpense: number;
-    netResult: number;
-    platformProfit: number;
     totalEnrollments: number;
     dueSoonCount: number;
   };
@@ -43,26 +38,13 @@ export default function AccountsOverview({ summary, ongoingCycleRows }: Accounts
     <>
       <AccountsKpiStrip
         items={[
-          { label: "Total revenue", value: currency.format(summary.totalRevenue), tone: "good" },
-          { label: "Total expense", value: currency.format(summary.totalExpense), tone: "bad" },
-          {
-            label: summary.netResult >= 0 ? "Net profit" : "Net loss",
-            value: currency.format(Math.abs(summary.netResult)),
-            tone: summary.netResult >= 0 ? "good" : "bad",
-          },
-          { label: "Platform profit", value: currency.format(summary.platformProfit), tone: "brand" },
-        ]}
-      />
-
-      <AccountsKpiStrip
-        items={[
           { label: "Tuition revenue", value: currency.format(summary.totalTuitionRevenue) },
           { label: "Demo revenue", value: currency.format(summary.totalDemoRevenue) },
-          { label: "Community revenue", value: currency.format(summary.totalCommunityRevenue) },
+          { label: "Enrollments", value: summary.totalEnrollments },
           {
-            label: "Enrollments",
-            value: summary.totalEnrollments,
-            note: `${summary.dueSoonCount} due within 5 days`,
+            label: "Due within 5 days",
+            value: summary.dueSoonCount,
+            tone: summary.dueSoonCount > 0 ? "warn" : "default",
           },
         ]}
       />

@@ -31,16 +31,8 @@ import {
   type TablePeriod,
 } from "@/features/accounts/utils/period";
 
-export interface DemoRevenueFigures {
-  demoRevenue: number;
-  demoBookingRevenue: number;
-  demoCouponRevenue: number;
-}
-
 interface DemoBookingsPanelProps {
   rows: DemoBookingRow[];
-  /** Server totals, the same as Analytics. */
-  figures?: DemoRevenueFigures;
 }
 
 function statusTone(status: string): PillTone {
@@ -54,7 +46,7 @@ function statusTone(status: string): PillTone {
  * Paid demo bookings (the 3rd demo onward; each parent gets 2 free), outside
  * the tuition cycle. Only paid bookings with a Razorpay payment id are loaded.
  */
-export default function DemoBookingsPanel({ rows, figures }: DemoBookingsPanelProps) {
+export default function DemoBookingsPanel({ rows }: DemoBookingsPanelProps) {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
   const [period, setPeriod] = useState<TablePeriod>("all");
@@ -81,13 +73,7 @@ export default function DemoBookingsPanel({ rows, figures }: DemoBookingsPanelPr
     <div className="flex flex-col gap-6">
       <AccountsKpiStrip
         items={[
-          { label: "Demo revenue", value: currency.format(figures?.demoRevenue ?? totalRevenue) },
-          ...(figures
-            ? [
-                { label: "From bookings", value: currency.format(figures.demoBookingRevenue) },
-                { label: "From coupon packs", value: currency.format(figures.demoCouponRevenue) },
-              ]
-            : []),
+          { label: "Demo revenue", value: currency.format(totalRevenue) },
           { label: "Bookings", value: rows.length },
         ]}
       />

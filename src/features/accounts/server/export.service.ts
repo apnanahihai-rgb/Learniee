@@ -2,12 +2,10 @@ import "server-only";
 
 import ExcelJS from "exceljs";
 
-import { CycleStatus, EnrollmentStatus } from "@prisma/client";
+import { EnrollmentStatus } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 import { getSessionCountsForEnrollments } from "@/features/shared/server/classSession.service";
-import { getAccountsAnalytics } from "@/features/shared/server/accountsAnalytics.service";
-import { round2 } from "@/lib/money";
 
 /**
  * Accounts export — the Tuition Ledger (08-PROJECT-KNOWLEDGE-BASE.md's
@@ -60,8 +58,6 @@ export interface TuitionLedgerRow {
   rate: number;
   monthlyRate: number;
   totalAmount: number;
-  /** Money actually received: first payment + renewals (GST and fees included). */
-  amountPaid: number;
   ccc: number; // Current Class Completed — placeholder, see file header
   mcc: number; // Monthly Class Completed — placeholder, see file header
   tcc: number; // Total Class Count — placeholder, see file header
@@ -77,19 +73,9 @@ export interface TuitionLedgerRow {
 /** The Tuition Ledger — one row per Enrollment, the 17 fields as specified. */
 export async function getTuitionLedgerRows(): Promise<TuitionLedgerRow[]> {
   const enrollments = await prisma.enrollment.findMany({
-    include: { ...ledgerInclude, cycles: { select: { id: true } } },
+    include: ledgerInclude,
     orderBy: { paidAt: "desc" },
   });
-
-  const invoices = await prisma.invoice.findMany({
-    where: { referenceType: { in: ["ENROLLMENT", "ENROLLMENT_CYCLE"] } },
-    select: { referenceType: true, referenceId: true, amount: true },
-  });
-  const paidByReference = new Map<string, number>();
-  for (const invoice of invoices) {
-    const key = `${invoice.referenceType}:${invoice.referenceId}`;
-    paidByReference.set(key, (paidByReference.get(key) ?? 0) + Number(invoice.amount));
-  }
 
   const fiveDaysFromNow = new Date();
   fiveDaysFromNow.setDate(fiveDaysFromNow.getDate() + 5);
@@ -100,14 +86,6 @@ export async function getTuitionLedgerRows(): Promise<TuitionLedgerRow[]> {
     const rate = Number(e.ratePerSession);
     const monthlyRate = Number(e.monthlyRate);
     const counts = sessionCounts.get(e.id) ?? { ccc: 0, mcc: 0, tcc: 0 };
-    const firstPayment = paidByReference.get(`ENROLLMENT:${e.id}`) ?? Number(e.amountPaid);
-    const renewals = e.cycles.reduce(
-      (sum, cycle) => sum + (paidByReference.get(`ENROLLMENT_CYCLE:${cycle.id}`) ?? 0),
-      0,
-    );
-    // Nothing is earned on a booking that never went ahead.
-    const isVoid =
-      e.status === EnrollmentStatus.REJECTED || e.status === EnrollmentStatus.CANCELLED;
 
     return {
       enrollmentId: e.id,
@@ -119,7 +97,6 @@ export async function getTuitionLedgerRows(): Promise<TuitionLedgerRow[]> {
       rate,
       monthlyRate,
       totalAmount: Number(e.totalAmount),
-      amountPaid: round2(firstPayment + renewals),
       ccc: counts.ccc,
       mcc: counts.mcc,
       tcc: counts.tcc,
@@ -127,8 +104,8 @@ export async function getTuitionLedgerRows(): Promise<TuitionLedgerRow[]> {
       teacherName: displayName(e.teacher.firstName, e.teacher.lastName, e.teacher.visibleName),
       subject: e.subject ?? e.course.subject ?? "",
       teacherRate: Math.round(rate * TEACHER_SHARE * 100) / 100,
-      monthlyTeacherPay: isVoid ? 0 : Math.round(monthlyRate * TEACHER_SHARE * 100) / 100,
-      profits: isVoid ? 0 : Math.round(monthlyRate * PLATFORM_SHARE * 100) / 100,
+      monthlyTeacherPay: Math.round(monthlyRate * TEACHER_SHARE * 100) / 100,
+      profits: Math.round(monthlyRate * PLATFORM_SHARE * 100) / 100,
       isDueSoon: e.dueDate <= fiveDaysFromNow && e.dueDate >= new Date(),
     };
   });
@@ -166,23 +143,12 @@ export interface OngoingCycleRow {
 export async function getOngoingCycleRows(): Promise<OngoingCycleRow[]> {
   const enrollments = await prisma.enrollment.findMany({
     where: { status: EnrollmentStatus.ACTIVE },
-    include: {
-      ...ledgerInclude,
-      // The earliest open cycle is the one being taught now (a renewal can
-      // already have created the next one).
-      cycles: {
-        where: { status: CycleStatus.OPEN },
-        orderBy: { cycleNumber: "asc" },
-        take: 1,
-      },
-    },
+    include: ledgerInclude,
     orderBy: { lastSessionMarkedAt: "desc" },
   });
 
   const rows = enrollments.map((e) => {
-    // Legacy enrollments have no cycle rows and keep their enrollment figures.
-    const cycle = e.cycles[0];
-    const monthlyRate = cycle ? Number(cycle.price) : Number(e.monthlyRate);
+    const monthlyRate = Number(e.monthlyRate);
 
     return {
       enrollmentId: e.id,
@@ -190,13 +156,13 @@ export async function getOngoingCycleRows(): Promise<OngoingCycleRow[]> {
       childName: displayName(e.student.firstName, undefined, e.student.visibleName),
       teacherName: displayName(e.teacher.firstName, e.teacher.lastName, e.teacher.visibleName),
       subject: e.subject ?? e.course.subject ?? "",
-      cycleNumber: cycle?.cycleNumber ?? e.cyclesCompleted + 1,
+      cycleNumber: e.cyclesCompleted + 1,
       sessionsCompletedInCycle: e.sessionsCompletedInCycle,
-      sessionsPerMonth: cycle?.sessionCount ?? e.sessionsPerMonth,
+      sessionsPerMonth: e.sessionsPerMonth,
       monthlyRate,
       projectedTeacherPay: Math.round(monthlyRate * TEACHER_SHARE * 100) / 100,
       projectedProfit: Math.round(monthlyRate * PLATFORM_SHARE * 100) / 100,
-      cycleStartDate: cycle?.startDate ?? e.cycleStartDate,
+      cycleStartDate: e.cycleStartDate,
       lastSessionMarkedAt: e.lastSessionMarkedAt,
     };
   });
@@ -283,8 +249,6 @@ function addLedgerSheet(workbook: ExcelJS.Workbook, rows: TuitionLedgerRow[]) {
     { header: "Teacher_rate", key: "teacherRate", width: 14, style: { numFmt: "#,##0.00" } },
     { header: "Monthly_teacher_pay", key: "monthlyTeacherPay", width: 18, style: { numFmt: "#,##0.00" } },
     { header: "Profits", key: "profits", width: 14, style: { numFmt: "#,##0.00" } },
-    // Added last so the 17 specified columns keep their positions.
-    { header: "Amount_Paid", key: "amountPaid", width: 14, style: { numFmt: "#,##0.00" } },
   ];
 
   styleHeaderRow(sheet.getRow(1));
@@ -298,7 +262,7 @@ function addLedgerSheet(workbook: ExcelJS.Workbook, rows: TuitionLedgerRow[]) {
     }
   });
 
-  sheet.autoFilter = { from: "A1", to: "R1" };
+  sheet.autoFilter = { from: "A1", to: "Q1" };
   sheet.views = [{ state: "frozen", ySplit: 1 }];
 
   const totalsRowIndex = rows.length + 2;
@@ -313,13 +277,10 @@ function addLedgerSheet(workbook: ExcelJS.Workbook, rows: TuitionLedgerRow[]) {
   sheet.getCell(`Q${totalsRowIndex}`).value = rows.reduce((s, r) => s + r.profits, 0);
   sheet.getCell(`Q${totalsRowIndex}`).numFmt = "#,##0.00";
   sheet.getCell(`Q${totalsRowIndex}`).font = { bold: true };
-  sheet.getCell(`R${totalsRowIndex}`).value = rows.reduce((s, r) => s + r.amountPaid, 0);
-  sheet.getCell(`R${totalsRowIndex}`).numFmt = "#,##0.00";
-  sheet.getCell(`R${totalsRowIndex}`).font = { bold: true };
 
   const noteRowIndex = totalsRowIndex + 2;
   sheet.getCell(`A${noteRowIndex}`).value =
-    "CCC = completed this cycle, MCC = completed this calendar month, TCC = completed all-time. Highlighted rows are due within 5 days. Teacher pay and Profits here are per-booking projections; actual totals are on the Summary sheet.";
+    "CCC = completed this cycle, MCC = completed this calendar month, TCC = completed all-time. Highlighted rows are due within 5 days.";
   sheet.getCell(`A${noteRowIndex}`).font = { italic: true, color: { argb: "FF888888" } };
 }
 
@@ -343,48 +304,17 @@ function addDemoBookingsSheet(workbook: ExcelJS.Workbook, rows: DemoBookingRow[]
   sheet.views = [{ state: "frozen", ySplit: 1 }];
 }
 
-/** The same all-time figures as the Analytics tab. */
-function addSummarySheet(
-  workbook: ExcelJS.Workbook,
-  analytics: Awaited<ReturnType<typeof getAccountsAnalytics>>,
-) {
-  const sheet = workbook.addWorksheet("Summary");
-
-  sheet.columns = [
-    { header: "Figure (all time)", key: "label", width: 32 },
-    { header: "Amount (₹)", key: "amount", width: 18, style: { numFmt: "#,##0.00" } },
-  ];
-  styleHeaderRow(sheet.getRow(1));
-
-  const { revenue, expense, profit, net } = analytics;
-  sheet.addRows([
-    { label: "Tuition revenue", amount: revenue.tuitionRevenue },
-    { label: "Demo revenue", amount: revenue.demoRevenue },
-    { label: "Community revenue", amount: revenue.communityRevenue },
-    { label: "Total revenue", amount: revenue.totalRevenue },
-    { label: "Teacher payouts", amount: expense.teacherPayouts },
-    { label: "Refunds to wallet", amount: expense.refunds },
-    { label: "Referral rewards", amount: expense.referralRewards },
-    { label: "Manual wallet credits", amount: expense.manualWalletCredits },
-    { label: "Total expense", amount: expense.totalExpense },
-    { label: "Net (revenue - expense)", amount: net.profit - net.loss },
-    { label: "Platform profit", amount: profit.platformProfit },
-  ]);
-}
-
 /** Builds the full Accounts export workbook and returns it as a Buffer. */
 export async function buildAccountsExportWorkbook(): Promise<Buffer> {
-  const [ledgerRows, demoRows, analytics] = await Promise.all([
+  const [ledgerRows, demoRows] = await Promise.all([
     getTuitionLedgerRows(),
     getDemoBookingRows(),
-    getAccountsAnalytics(),
   ]);
 
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "Learniee";
   workbook.created = new Date();
 
-  addSummarySheet(workbook, analytics);
   addLedgerSheet(workbook, ledgerRows);
   addDemoBookingsSheet(workbook, demoRows);
 
@@ -392,30 +322,12 @@ export async function buildAccountsExportWorkbook(): Promise<Buffer> {
   return Buffer.from(arrayBuffer);
 }
 
-/** Summary used by the Accounts/Admin dashboard cards (all time). */
-export async function getAccountsSummary(ledgerRows: TuitionLedgerRow[]) {
-  const analytics = await getAccountsAnalytics();
-
+/** Summary used by the Accounts/Admin dashboard cards. */
+export async function getAccountsSummary(ledgerRows: TuitionLedgerRow[], demoRows: DemoBookingRow[]) {
   return {
-    totalTuitionRevenue: analytics.revenue.tuitionRevenue,
-    totalDemoRevenue: analytics.revenue.demoRevenue,
-    totalCommunityRevenue: analytics.revenue.communityRevenue,
-    totalRevenue: analytics.revenue.totalRevenue,
-    totalExpense: analytics.expense.totalExpense,
-    netResult: round2(analytics.net.profit - analytics.net.loss),
-    platformProfit: analytics.profit.platformProfit,
+    totalTuitionRevenue: ledgerRows.reduce((s, r) => s + r.totalAmount, 0),
+    totalDemoRevenue: demoRows.reduce((s, r) => s + r.amount, 0),
     totalEnrollments: ledgerRows.length,
     dueSoonCount: ledgerRows.filter((r) => r.isDueSoon).length,
-  };
-}
-
-/** Demo revenue split, for the Demo Bookings screens. */
-export async function getDemoRevenueFigures() {
-  const { revenue } = await getAccountsAnalytics();
-
-  return {
-    demoRevenue: revenue.demoRevenue,
-    demoBookingRevenue: revenue.demoBookingRevenue,
-    demoCouponRevenue: revenue.demoCouponRevenue,
   };
 }
