@@ -135,6 +135,7 @@ export default function TeacherHomeScreen() {
               meetEnabled={data.meetEnabled}
               skewMs={skewMs}
               now={now}
+              onCancelled={reload}
             />
             <TeacherDemoStrip
               sessions={data.sessions}
@@ -142,6 +143,7 @@ export default function TeacherHomeScreen() {
               meetEnabled={data.meetEnabled}
               skewMs={skewMs}
               now={now}
+              onCancelled={reload}
             />
           </div>
           <AttentionList items={data.attention} />

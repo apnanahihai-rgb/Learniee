@@ -118,14 +118,14 @@ export async function validateDemoBooking(
 
   const subject = (input.subject ?? course.subject ?? "").trim();
 
-  const existingBooking = await prisma.demoBooking.findUnique({
+  const existingBooking = await prisma.demoBooking.findFirst({
     where: {
-      teacherId_subject_studentId: {
-        teacherId: input.teacherId,
-        subject,
-        studentId: input.studentId,
-      },
+      teacherId: input.teacherId,
+      subject,
+      studentId: input.studentId,
+      status: { not: DemoBookingStatus.CANCELLED },
     },
+    select: { id: true },
   });
 
   if (existingBooking) {

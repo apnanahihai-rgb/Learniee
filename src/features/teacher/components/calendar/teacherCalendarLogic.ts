@@ -12,7 +12,7 @@ export function teacherOccurrenceToEvent(o: CalendarOccurrence): CalEvent | null
   return { ...event, href: o.startsAt ? `/teacher/classes/${o.id}/start` : null };
 }
 
-/** A confirmed or finished demo on the Teacher calendar (links to the Demos tab of Requests). */
+/** A confirmed or finished demo on the Teacher calendar (links to the Demos page). */
 export function teacherDemoToEvent(b: TeacherDemoBookingListItem): CalEvent | null {
   if (!b.scheduledAt) return null;
   if (b.status !== "CONFIRMED" && b.status !== "COMPLETED") return null;
@@ -31,6 +31,6 @@ export function teacherDemoToEvent(b: TeacherDemoBookingListItem): CalEvent | nu
     studentId: b.student.id,
     studentName: b.student.visibleName?.trim() || b.student.firstName,
     state: b.status === "COMPLETED" ? "held" : "upcoming",
-    href: "/teacher/requests?tab=demos",
+    href: "/teacher/demo",
   };
 }
