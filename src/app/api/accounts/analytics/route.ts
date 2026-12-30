@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 
-import { addDays, parseDateKey, platformWallClockToUtc } from "@/lib/platformTime";
 import { requireAdminOrAccounts } from "@/lib/verifyAdmin";
 import { getAccountsAnalytics } from "@/features/shared/server/accountsAnalytics.service";
 
@@ -29,19 +28,10 @@ export async function GET(req: Request) {
     const fromParam = searchParams.get("from");
     const toParam = searchParams.get("to");
 
-    // A date-only value means that whole IST day, whatever the server's timezone.
-    const fromDay = parseDateKey(fromParam);
-    const toDay = parseDateKey(toParam);
-    const from = fromDay
-      ? platformWallClockToUtc(fromDay, "00:00")
-      : fromParam
-        ? new Date(fromParam)
-        : undefined;
-    const to = toDay
-      ? new Date(platformWallClockToUtc(addDays(toDay, 1), "00:00").getTime() - 1)
-      : toParam
-        ? new Date(toParam)
-        : undefined;
+    const from = fromParam ? new Date(fromParam) : undefined;
+    const to = toParam
+      ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(toParam) ? `${toParam}T23:59:59.999` : toParam)
+      : undefined;
 
     if (from && isNaN(from.getTime())) {
       return NextResponse.json({ error: "Invalid 'from' date." }, { status: 400 });
