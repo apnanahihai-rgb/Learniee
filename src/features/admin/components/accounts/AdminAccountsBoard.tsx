@@ -5,7 +5,9 @@ import { useState } from "react";
 import type { DemoBookingRow, OngoingCycleRow } from "@/features/accounts/server/export.service";
 import { useTuitionLedger } from "@/features/accounts/hooks/useTuitionLedger";
 import AccountsAnalyticsPanel from "@/features/accounts/components/AccountsAnalyticsPanel";
-import DemoBookingsPanel from "@/features/accounts/components/DemoBookingsPanel";
+import DemoBookingsPanel, {
+  type DemoRevenueFigures,
+} from "@/features/accounts/components/DemoBookingsPanel";
 import InvoicesPanel from "@/features/accounts/components/InvoicesPanel";
 import OngoingCyclesPanel from "@/features/accounts/components/OngoingCyclesPanel";
 import PaymentQueuePanel from "@/features/accounts/components/PaymentQueuePanel";
@@ -44,6 +46,7 @@ interface AdminAccountsBoardProps {
   summary: AdminAccountsSummary;
   ongoingCycleRows: OngoingCycleRow[];
   demoRows: DemoBookingRow[];
+  demoFigures: DemoRevenueFigures;
 }
 
 /**
@@ -55,6 +58,7 @@ export default function AdminAccountsBoard({
   summary,
   ongoingCycleRows,
   demoRows,
+  demoFigures,
 }: AdminAccountsBoardProps) {
   const [tab, setTab] = useState<TabId>("overview");
   // One ledger fetch feeds both Verify Payouts and the Revenue Ledger.
@@ -83,7 +87,7 @@ export default function AdminAccountsBoard({
         {tab === "revenue" && (
           <RevenueLedgerTab entries={ledger.entries} loading={ledger.loading} error={ledger.error} />
         )}
-        {tab === "demos" && <DemoBookingsPanel rows={demoRows} />}
+        {tab === "demos" && <DemoBookingsPanel rows={demoRows} figures={demoFigures} />}
         {tab === "wallets" && <WalletPanel />}
         {tab === "invoices" && <InvoicesPanel />}
         {tab === "analytics" && <AccountsAnalyticsPanel />}

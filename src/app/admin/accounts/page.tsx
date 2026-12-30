@@ -6,6 +6,7 @@ import {
   getTuitionLedgerRows,
   getDemoBookingRows,
   getAccountsSummary,
+  getDemoRevenueFigures,
 } from "@/features/accounts/server/export.service";
 import AdminAccountsBoard from "@/features/admin/components/accounts/AdminAccountsBoard";
 import { AdminHead, AdminStack } from "@/features/admin/components/ui/design";
@@ -22,12 +23,13 @@ export default async function AdminAccountsPage() {
     redirect("/login");
   }
 
-  const [ongoingCycleRows, ledgerRows, demoRows] = await Promise.all([
+  const [ongoingCycleRows, ledgerRows, demoRows, demoFigures] = await Promise.all([
     getOngoingCycleRows(),
     getTuitionLedgerRows(),
     getDemoBookingRows(),
+    getDemoRevenueFigures(),
   ]);
-  const summary = await getAccountsSummary(ledgerRows, demoRows);
+  const summary = await getAccountsSummary(ledgerRows);
 
   return (
     <AdminStack>
@@ -36,7 +38,12 @@ export default async function AdminAccountsPage() {
         title="Accounts"
         description="Revenue, cycles, payouts, wallets and invoices in one place."
       />
-      <AdminAccountsBoard summary={summary} ongoingCycleRows={ongoingCycleRows} demoRows={demoRows} />
+      <AdminAccountsBoard
+        summary={summary}
+        ongoingCycleRows={ongoingCycleRows}
+        demoRows={demoRows}
+        demoFigures={demoFigures}
+      />
     </AdminStack>
   );
 }

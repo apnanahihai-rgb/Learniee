@@ -59,7 +59,10 @@ export default function InvoicesPanel() {
   );
 
   const paging = usePagination(filtered, `${query}|${type}|${period}`);
-  const totalAmount = filtered.reduce((sum, inv) => sum + inv.amount, 0);
+  // Wallet top-ups are money held for the parent, not revenue (same rule as Analytics).
+  const totalAmount = filtered
+    .filter((inv) => inv.type !== "WALLET_TOPUP")
+    .reduce((sum, inv) => sum + inv.amount, 0);
 
   return (
     <div className="flex flex-col gap-6">
@@ -151,7 +154,7 @@ export default function InvoicesPanel() {
           pageCount={paging.pageCount}
           onPage={paging.setPage}
           noun="invoices"
-          extra={<> · {currencyExact.format(totalAmount)} total</>}
+          extra={<> · {currencyExact.format(totalAmount)} total (excl. wallet top-ups)</>}
         />
       </AccountsPanel>
     </div>

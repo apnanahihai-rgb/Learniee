@@ -17,10 +17,10 @@ export const REVENUE_MAIN = "#059669";
  // emerald-600
 export const EXPENSE_MAIN = "#e11d48";
  // rose-600
-export const REVENUE_TINTS = ["#059669", "#6ee7b7"];
- // Tuition, Demo
-export const EXPENSE_TINTS = ["#e11d48", "#fb7185", "#fecdd3"];
- // Teacher Payouts, Referral Rewards, Wallet Credits
+export const REVENUE_TINTS = ["#059669", "#6ee7b7", "#0d9488"];
+ // Tuition, Demo, Community
+export const EXPENSE_TINTS = ["#e11d48", "#fb7185", "#fecdd3", "#9f1239"];
+ // Teacher Payouts, Referral Rewards, Wallet Credits, Refunds
 
 // Payout status is a workflow stage, not a revenue/expense split, so it gets
 // its own small palette — but each color still means one fixed thing
@@ -45,8 +45,10 @@ export type MetricKey =
   | "totalRevenue"
   | "tuitionRevenue"
   | "demoRevenue"
+  | "communityRevenue"
   | "totalExpense"
   | "teacherPayouts"
+  | "refunds"
   | "referralRewards"
   | "walletCredits"
   | "netProfit"
@@ -59,8 +61,14 @@ export const METRIC_DEFS: Record<
   totalRevenue: { label: "Total Revenue", color: REVENUE_MAIN, getValue: (a) => a.revenue.totalRevenue },
   tuitionRevenue: { label: "Tuition Revenue", color: REVENUE_TINTS[0], getValue: (a) => a.revenue.tuitionRevenue },
   demoRevenue: { label: "Demo Revenue", color: REVENUE_TINTS[1], getValue: (a) => a.revenue.demoRevenue },
+  communityRevenue: {
+    label: "Community Revenue",
+    color: REVENUE_TINTS[2],
+    getValue: (a) => a.revenue.communityRevenue,
+  },
   totalExpense: { label: "Total Expense", color: EXPENSE_MAIN, getValue: (a) => a.expense.totalExpense },
   teacherPayouts: { label: "Teacher Payouts", color: EXPENSE_TINTS[0], getValue: (a) => a.expense.teacherPayouts },
+  refunds: { label: "Refunds to Wallet", color: EXPENSE_TINTS[3], getValue: (a) => a.expense.refunds },
   referralRewards: {
     label: "Referral Rewards",
     color: EXPENSE_TINTS[1],
@@ -79,8 +87,10 @@ export const METRIC_ORDER: MetricKey[] = [
   "totalRevenue",
   "tuitionRevenue",
   "demoRevenue",
+  "communityRevenue",
   "totalExpense",
   "teacherPayouts",
+  "refunds",
   "referralRewards",
   "walletCredits",
   "netProfit",

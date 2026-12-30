@@ -24,6 +24,13 @@ interface RevenueLedgerTabProps {
 
 const SUB = "block text-xs text-pd-ink3";
 
+const REALIZED: Array<LedgerEntry["payoutStatus"]> = [
+  "QUEUED_FOR_PAYMENT",
+  "PROCESSING",
+  "PAID",
+  "APPROVED",
+];
+
 const STATUS: Record<LedgerEntry["payoutStatus"], { label: string; color: AdminTagColor }> = {
   PENDING_VERIFICATION: { label: "Pending verification", color: "gray" },
   EXPIRED: { label: "Verification overdue", color: "amber" },
@@ -145,23 +152,28 @@ export default function RevenueLedgerTab({ entries, loading, error }: RevenueLed
     );
   }, [rows, query]);
 
-  const totals = useMemo(
-    () => ({
-      billed: entries.reduce((sum, e) => sum + e.totalAmount, 0),
-      teacherPay: entries.reduce((sum, e) => sum + e.monthlyTeacherPay, 0),
-      profits: entries.reduce((sum, e) => sum + e.profits, 0),
+  // Same rule as Analytics: pay and profit count only once a payout is committed.
+  const totals = useMemo(() => {
+    const realized = entries.filter((e) => REALIZED.includes(e.payoutStatus));
+    const awaiting = entries.filter(
+      (e) => !REALIZED.includes(e.payoutStatus) && e.payoutStatus !== "REJECTED",
+    );
+
+    return {
+      teacherPay: realized.reduce((sum, e) => sum + e.monthlyTeacherPay, 0),
+      profits: realized.reduce((sum, e) => sum + e.profits, 0),
+      awaiting: awaiting.reduce((sum, e) => sum + e.monthlyTeacherPay, 0),
       ccc: entries.reduce((sum, e) => sum + e.sessionsCompleted, 0),
-    }),
-    [entries],
-  );
+    };
+  }, [entries]);
 
   return (
     <>
       <AdminStats
         items={[
-          { label: "Total billed", value: currency.format(totals.billed) },
-          { label: "Teacher pay (70%)", value: currency.format(totals.teacherPay) },
-          { label: "Profits (30%)", value: currency.format(totals.profits) },
+          { label: "Teacher pay (approved)", value: currency.format(totals.teacherPay) },
+          { label: "Class profit (approved)", value: currency.format(totals.profits) },
+          { label: "Teacher pay awaiting approval", value: currency.format(totals.awaiting) },
           { label: "Classes completed (CCC)", value: totals.ccc },
         ]}
       />

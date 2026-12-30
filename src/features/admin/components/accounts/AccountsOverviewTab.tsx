@@ -16,6 +16,11 @@ import type { AccountsInvoiceRow } from "@/features/accounts/hooks/useInvoices";
 export interface AdminAccountsSummary {
   totalTuitionRevenue: number;
   totalDemoRevenue: number;
+  totalCommunityRevenue: number;
+  totalRevenue: number;
+  totalExpense: number;
+  netResult: number;
+  platformProfit: number;
   totalEnrollments: number;
   dueSoonCount: number;
 }
@@ -53,8 +58,16 @@ export default function AccountsOverviewTab({ summary }: { summary: AdminAccount
     <>
       <AdminStats
         items={[
+          { label: "Total Revenue", value: currency.format(summary.totalRevenue) },
+          { label: "Total Expense", value: currency.format(summary.totalExpense) },
+          {
+            label: summary.netResult >= 0 ? "Net Profit" : "Net Loss",
+            value: currency.format(Math.abs(summary.netResult)),
+          },
+          { label: "Platform Profit", value: currency.format(summary.platformProfit) },
           { label: "Tuition Revenue", value: currency.format(summary.totalTuitionRevenue) },
           { label: "Demo Revenue", value: currency.format(summary.totalDemoRevenue) },
+          { label: "Community Revenue", value: currency.format(summary.totalCommunityRevenue) },
           { label: "Enrollments", value: summary.totalEnrollments },
           { label: "Due Within 5 Days", value: summary.dueSoonCount },
         ]}

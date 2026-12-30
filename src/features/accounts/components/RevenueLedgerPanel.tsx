@@ -73,10 +73,10 @@ export default function RevenueLedgerPanel({ rows }: RevenueLedgerPanelProps) {
 
   const paging = usePagination(filtered, `${query}|${status}|${period}`);
 
-  const totalRevenue = rows.reduce((s, r) => s + r.totalAmount, 0);
+  const totalRevenue = rows.reduce((s, r) => s + r.amountPaid, 0);
   const dueSoonCount = rows.filter((r) => r.isDueSoon).length;
 
-  const pageTotal = paging.pageItems.reduce((s, r) => s + r.totalAmount, 0);
+  const pageTotal = paging.pageItems.reduce((s, r) => s + r.amountPaid, 0);
   const pageCcc = paging.pageItems.reduce((s, r) => s + r.ccc, 0);
   const pageMcc = paging.pageItems.reduce((s, r) => s + r.mcc, 0);
   const pageTcc = paging.pageItems.reduce((s, r) => s + r.tcc, 0);
@@ -85,7 +85,7 @@ export default function RevenueLedgerPanel({ rows }: RevenueLedgerPanelProps) {
     <div className="flex flex-col gap-6">
       <AccountsKpiStrip
         items={[
-          { label: "Total revenue", value: currency.format(totalRevenue) },
+          { label: "Tuition revenue", value: currency.format(totalRevenue) },
           { label: "Entries", value: rows.length },
           { label: "Due within 5 days", value: dueSoonCount, tone: dueSoonCount > 0 ? "warn" : "default" },
         ]}
@@ -144,7 +144,7 @@ export default function RevenueLedgerPanel({ rows }: RevenueLedgerPanelProps) {
               <th className={thClass}>Parent / Child</th>
               <th className={thClass}>Teacher / Subject</th>
               <th className={`${thClass} text-right`}>Months × rate</th>
-              <th className={`${thClass} text-right`}>Total</th>
+              <th className={`${thClass} text-right`}>Paid</th>
               <th className={`${thClass} text-right`}>CCC</th>
               <th className={`${thClass} text-right`}>MCC</th>
               <th className={`${thClass} text-right`}>TCC</th>
@@ -179,7 +179,7 @@ export default function RevenueLedgerPanel({ rows }: RevenueLedgerPanelProps) {
                 <td className={`${tdClass} ${numClass}`}>
                   {r.noOfMonths} × {currency.format(r.rate)}
                 </td>
-                <td className={`${tdClass} ${numClass} font-extrabold`}>{currency.format(r.totalAmount)}</td>
+                <td className={`${tdClass} ${numClass} font-extrabold`}>{currency.format(r.amountPaid)}</td>
                 <td className={`${tdClass} ${numClass}`}>{r.ccc || "—"}</td>
                 <td className={`${tdClass} ${numClass}`}>{r.mcc || "—"}</td>
                 <td className={`${tdClass} ${numClass}`}>{r.tcc || "—"}</td>

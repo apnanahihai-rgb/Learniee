@@ -206,7 +206,10 @@ export const RESOURCE_MAP: Record<string, ResourceRule> = {
     paths: ["/api/parent/invoices", "/api/accounts/invoices", "/api/accounts/analytics"],
   },
   Wallet: { scope: "owner", paths: ["/api/parent/wallet", "/api/accounts/wallet", "/api/parent/invoices"] },
-  WalletTransaction: { scope: "all", paths: ["/api/parent/wallet", "/api/accounts/wallet"] },
+  WalletTransaction: {
+    scope: "all",
+    paths: ["/api/parent/wallet", "/api/accounts/wallet", "/api/accounts/analytics"],
+  },
   RefundRequest: {
     scope: "owner",
     paths: ["/api/parent/refund-requests", "/api/admin/refund-requests", "/api/parent/wallet"],
