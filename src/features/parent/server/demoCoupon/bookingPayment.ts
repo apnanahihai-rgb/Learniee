@@ -177,9 +177,8 @@ export async function reconcileDemoBookingFromWebhook(
   // Duplicate slot check — same as validateDemoBooking(), inlined
   // here since we're working from webhook notes, not a fresh
   // client request.
-  const duplicate = await prisma.demoBooking.findFirst({
-    where: { teacherId, subject, studentId, status: { not: DemoBookingStatus.CANCELLED } },
-    select: { id: true },
+  const duplicate = await prisma.demoBooking.findUnique({
+    where: { teacherId_subject_studentId: { teacherId, subject, studentId } },
   });
 
   if (duplicate) {

@@ -91,8 +91,9 @@ export const TEACHER_NAV_CONFIG: RoleNavConfig = {
     },
     demoRequests: {
       id: "demoRequests",
-      label: "Demos",
-      href: "/teacher/demo",
+      label: "Demo requests",
+      href: "/teacher/requests?tab=demos",
+      matches: ["/teacher/demo"],
       icon: Video,
     },
 

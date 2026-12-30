@@ -44,8 +44,6 @@ export const DEMO_POLICY = {
   joinOpensMinutesBefore: 10,
   joinClosesMinutesAfterEnd: 30,
   assumedLengthMinutes: 60,
-  /** A Teacher can cancel a demo only at least this long before it starts. */
-  cancelNoticeHours: 4,
 } as const;
 
 export const SESSION_POLICY = {

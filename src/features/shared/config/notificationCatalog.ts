@@ -43,7 +43,6 @@ export const NOTIFICATION_CATALOG: Record<NotificationType, NotificationTypeInfo
   CLASS_SESSION_REMINDER: info("classes", "Class reminder", ["PARENT", "TEACHER"]),
   CLASS_SESSION_COMPLETED: info("classes", "Class completed", ["PARENT"]),
   DEMO_BOOKED: info("classes", "Demo booked", ["PARENT", "TEACHER"]),
-  DEMO_CANCELLED: info("classes", "Demo cancelled", ["PARENT"]),
   DEMO_REMINDER: info("classes", "Demo reminder", ["PARENT", "TEACHER"]),
   DEMO_SURVEY_PROMPT: info("classes", "Demo feedback request", ["PARENT"]),
   DEMO_SURVEY_NUDGE: info("classes", "Demo feedback follow-up", ["PARENT"]),

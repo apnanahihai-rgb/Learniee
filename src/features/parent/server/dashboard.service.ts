@@ -64,8 +64,6 @@ const SHOWN: EnrollmentStatus[] = [...RUNNING, ...PENDING, EnrollmentStatus.COMP
 const RECOMMENDATION_COUNT = 3;
 /** The sessions list needs a week of agenda plus a few "coming up" rows. */
 const SESSION_LIMIT = 80;
-/** How long a cancelled demo stays under "Needs your attention". */
-const CANCELLED_DEMO_NEWS_DAYS = 7;
 
 type NameParts = { firstName: string; lastName: string; visibleName: string | null };
 
@@ -104,7 +102,6 @@ export async function getParentDashboard(
     surveys,
     courseRows,
     demoCount,
-    cancelledDemos,
   ] = await Promise.all([
     prisma.parentProfile.findUnique({
       where: { id: parentId },
@@ -242,26 +239,6 @@ export async function getParentDashboard(
       },
     }),
     prisma.demoBooking.count({ where: { parentId } }),
-    // Demos a teacher cancelled in the last week.
-    prisma.demoBooking.findMany({
-      where: {
-        parentId,
-        status: DemoBookingStatus.CANCELLED,
-        cancelledAt: { gte: new Date(now.getTime() - CANCELLED_DEMO_NEWS_DAYS * 24 * 60 * 60 * 1000) },
-      },
-      orderBy: { cancelledAt: "desc" },
-      take: 5,
-      select: {
-        id: true,
-        studentId: true,
-        teacherId: true,
-        courseId: true,
-        subject: true,
-        cancelReason: true,
-        course: { select: { courseTitle: true } },
-        teacher: { select: { firstName: true, lastName: true, visibleName: true } },
-      },
-    }),
   ]);
 
   // ---- Learners --------------------------------------------------------
@@ -456,34 +433,6 @@ export async function getParentDashboard(
       subtitle: `${teacherName(e.teacher)} suggested changes to ${e.course.courseTitle ?? "your class"}.`,
       ctaLabel: "Review",
       href: parentClassHref(e.id, isGroupType(e.course.type)),
-      priority: 1,
-      daysLeft: null,
-    });
-  }
-
-  for (const d of cancelledDemos) {
-    // Gone once the parent has booked this demo again.
-    const rebooked = await prisma.demoBooking.findFirst({
-      where: {
-        parentId,
-        teacherId: d.teacherId,
-        studentId: d.studentId,
-        subject: d.subject,
-        status: { not: DemoBookingStatus.CANCELLED },
-      },
-      select: { id: true },
-    });
-
-    if (rebooked) continue;
-
-    attention.push({
-      key: `demo-cancelled-${d.id}`,
-      kind: "DEMO_CANCELLED",
-      studentId: d.studentId,
-      title: "Demo cancelled — coupon returned",
-      subtitle: `${teacherName(d.teacher)} cancelled “${d.course.courseTitle ?? "the demo"}”: ${d.cancelReason ?? "no reason given"}`,
-      ctaLabel: "Book again",
-      href: `/parent/courses/${d.courseId}`,
       priority: 1,
       daysLeft: null,
     });

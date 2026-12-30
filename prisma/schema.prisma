@@ -571,18 +571,12 @@ model DemoBooking {
   teacherJoinedAt         DateTime?
   parentJoinedAt          DateTime?
   feedback          DemoFeedback?
-  /// Set when the Teacher cancels. The demo coupon is returned in the same transaction.
-  cancelledAt       DateTime?
-  cancelReason      String?
   course            Course            @relation(fields: [courseId], references: [id], onDelete: Cascade)
   demoCoupon        DemoCoupon        @relation(fields: [demoCouponId], references: [id], onDelete: Cascade)
   student           Student           @relation(fields: [studentId], references: [id], onDelete: Cascade)
   teacher           Teacher           @relation(fields: [teacherId], references: [id], onDelete: Cascade)
 
-  /// One demo per (teacher, subject, child) is a PARTIAL unique index that
-  /// skips CANCELLED rows, created by hand in the
-  /// add_demo_cancellation migration (Prisma can't declare it here).
-  @@index([teacherId, subject, studentId])
+  @@unique([teacherId, subject, studentId])
   @@index([parentId])
   @@index([courseId])
   @@index([demoCouponId])
@@ -2174,8 +2168,6 @@ enum NotificationType {
   ENROLLMENT_REJECTED
   ENROLLMENT_ACTIVATED
   DEMO_BOOKED
-  /// Teacher cancelled a demo; the Parent's demo coupon was returned
-  DEMO_CANCELLED
   CLASS_SESSION_REMINDER
   CLASS_SESSION_COMPLETED
   CYCLE_PAYOUT_READY

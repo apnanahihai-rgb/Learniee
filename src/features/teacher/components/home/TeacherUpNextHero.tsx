@@ -7,7 +7,6 @@ import DemoJoinButton from "@/features/shared/components/DemoJoinButton";
 import { BTN_PRI } from "@/features/parent/components/home/HomeBits";
 import { countdown, fmtTime } from "@/features/parent/components/home/homeLogic";
 
-import DemoCancelButton from "@/features/teacher/components/demos/DemoCancelButton";
 import type { TeacherHomeSession } from "@/features/teacher/types/home";
 
 interface Props {
@@ -15,11 +14,10 @@ interface Props {
   meetEnabled: boolean;
   skewMs: number;
   now: Date;
-  onCancelled: () => void;
 }
 
 /** The single focal point on Home: the next class or demo. */
-export default function TeacherUpNextHero({ session, meetEnabled, skewMs, now, onCancelled }: Props) {
+export default function TeacherUpNextHero({ session, meetEnabled, skewMs, now }: Props) {
   if (!session) {
     return (
       <section className="flex flex-col items-start gap-4 rounded-2xl border border-pd-line bg-white p-6 sm:p-[30px]">
@@ -124,15 +122,6 @@ export default function TeacherUpNextHero({ session, meetEnabled, skewMs, now, o
                 <Lock size={12} />
                 Opens 10 minutes before {isDemo ? "the demo" : "class"}
               </p>
-              {isDemo && session.demo && (
-                <DemoCancelButton
-                  bookingId={session.demo.bookingId}
-                  scheduledAt={session.start}
-                  skewMs={skewMs}
-                  onCancelled={onCancelled}
-                  className="self-start sm:self-end"
-                />
-              )}
             </>
           )}
         </div>

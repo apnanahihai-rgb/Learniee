@@ -3,7 +3,6 @@
 import DemoJoinButton from "@/features/shared/components/DemoJoinButton";
 import DemoStripRow, { LockedDemoButton } from "@/features/shared/components/home/DemoStripRow";
 import { countdown, whenLabel } from "@/features/parent/components/home/homeLogic";
-import DemoCancelButton from "@/features/teacher/components/demos/DemoCancelButton";
 import type { TeacherHomeSession } from "@/features/teacher/types/home";
 
 import { isSessionUpcoming } from "./teacherHomeLogic";
@@ -15,11 +14,10 @@ interface Props {
   meetEnabled: boolean;
   skewMs: number;
   now: Date;
-  onCancelled: () => void;
 }
 
 /** Compact line for the next demo when it isn't the hero. */
-export default function TeacherDemoStrip({ sessions, heroSession, meetEnabled, skewMs, now, onCancelled }: Props) {
+export default function TeacherDemoStrip({ sessions, heroSession, meetEnabled, skewMs, now }: Props) {
   const next = sessions
     .filter((s) => s.kind === "demo" && isSessionUpcoming(s, now))
     .sort((a, b) => a.start.getTime() - b.start.getTime())[0];
@@ -30,20 +28,11 @@ export default function TeacherDemoStrip({ sessions, heroSession, meetEnabled, s
 
   return (
     <DemoStripRow
-      href="/teacher/demo"
+      href="/teacher/requests?tab=demos"
       title={next.title}
       subtitle={`for ${next.studentName} · ${cd.open ? cd.text : whenLabel(next.start, now)}`}
       action={
-        <>
-        {next.demo && (
-          <DemoCancelButton
-            bookingId={next.demo.bookingId}
-            scheduledAt={next.start}
-            skewMs={skewMs}
-            onCancelled={onCancelled}
-          />
-        )}
-        {cd.open && next.demo ? (
+        cd.open && next.demo ? (
           <DemoJoinButton
             role="teacher"
             variant="pd"
@@ -56,8 +45,7 @@ export default function TeacherDemoStrip({ sessions, heroSession, meetEnabled, s
           />
         ) : (
           <LockedDemoButton label="Start demo" />
-        )}
-        </>
+        )
       }
     />
   );

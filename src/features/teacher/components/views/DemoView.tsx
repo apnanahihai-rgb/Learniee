@@ -1,169 +1,210 @@
 "use client";
 
-import { useState } from "react";
-import { Video } from "lucide-react";
+import { CalendarClock, Sparkles } from "lucide-react";
 
-import { PdEmpty } from "@/features/parent/components/courses/pdUi";
-import PdSegmented from "@/features/parent/components/PdSegmented";
 import DemoJoinButton, {
   liveDemoJoinState,
-  useServerClock,
 } from "@/features/shared/components/DemoJoinButton";
-import { canCancelDemo } from "@/features/shared/utils/demoWindow";
-import DemoCancelButton from "@/features/teacher/components/demos/DemoCancelButton";
-import { TD_CARD, TD_ROW } from "@/features/teacher/components/my-classes/TeacherUi";
 import {
   useTeacherDemoBookings,
   type TeacherDemoBookingListItem,
 } from "@/features/teacher/hooks/useDemoBookings";
-import { whenFromInstant } from "@/features/teacher/utils/requestTime";
-import { RequestsError, RequestsSkeleton } from "../requests/RequestsUi";
-import { DEMO_POLICY } from "@/lib/platformConfig";
 
-type DemoTab = "upcoming" | "past" | "cancelled";
+/**
+ * "Demo" sidebar entry — previously pointed at /teacher/demo with no
+ * page behind it (dead link). Shows every demo booking made with
+ * this teacher, most recent first, split into "Upcoming" and
+ * "Past / other" — mirrors /parent/free-demo's booking list, minus
+ * the coupon-purchase block (buying demo coupons is a Parent-only
+ * action).
+ *
+ * Oct 19, 2026: each confirmed demo has a Start button that opens its
+ * Google Meet room from 10 minutes before the demo (see
+ * `DemoJoinButton` / `demoMeeting.service.ts`). A demo that is live
+ * right now stays under "Upcoming" until its window closes.
+ */
+export default function DemoView() {
+  const { bookings, loading, error, meetEnabled, skewMs } = useTeacherDemoBookings();
 
-const startMs = (b: TeacherDemoBookingListItem) =>
-  new Date(b.scheduledAt ?? b.createdAt).getTime();
-
-const EMPTY: Record<DemoTab, string> = {
-  upcoming: "Demos booked by parents on your courses appear here.",
-  past: "Demos that are over appear here.",
-  cancelled: "Demos you cancel appear here.",
-};
-
-function DemoRow({
-  b,
-  meetEnabled,
-  skewMs,
-  nowMs,
-  upcoming,
-  onCancelled,
-}: {
-  b: TeacherDemoBookingListItem;
-  meetEnabled: boolean;
-  skewMs: number;
-  nowMs: number;
-  upcoming: boolean;
-  onCancelled: () => void;
-}) {
-  const child = b.student.visibleName || b.student.firstName;
-  const open = liveDemoJoinState(b.joinWindow, nowMs) === "OPEN";
+  const now = Date.now();
+  const isUpcoming = (b: TeacherDemoBookingListItem) =>
+    !!b.scheduledAt &&
+    (new Date(b.scheduledAt).getTime() >= now ||
+      (b.status === "CONFIRMED" && liveDemoJoinState(b.joinWindow, now + skewMs) === "OPEN"));
+  const upcoming = bookings
+    .filter(isUpcoming)
+    .sort(
+      (a, b) =>
+        new Date(a.scheduledAt as string).getTime() -
+        new Date(b.scheduledAt as string).getTime(),
+    );
+  const pastOrUnscheduled = bookings
+    .filter((b) => !isUpcoming(b))
+    .sort(
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    );
 
   return (
-    <div className={`${TD_ROW} flex-wrap`}>
-      <span className="grid size-[34px] shrink-0 place-items-center rounded-full bg-pd-b50 text-pd-brand">
-        <Video size={18} />
-      </span>
-      <div className="min-w-0 flex-[1_1_200px]">
-        <b className="block truncate text-sm font-semibold text-pd-ink">
-          {b.course.courseTitle || "Demo session"}
-        </b>
-        <small className="block text-[13px] text-pd-ink3">
-          for {child}
-          {b.subject ? ` · ${b.subject}` : ""} · {b.scheduledAt ? whenFromInstant(b.scheduledAt) : "Time not set"}
-        </small>
-        {b.status === "CANCELLED" && b.cancelReason && (
-          <small className="block text-[13px] text-pd-ink3">Reason: {b.cancelReason}</small>
-        )}
-        {upcoming && !canCancelDemo(b.scheduledAt, nowMs) && (
-          <small className="block text-xs text-pd-ink3">
-            Can’t be cancelled within {DEMO_POLICY.cancelNoticeHours} hours of the start.
-          </small>
-        )}
+    <div className="p-4 sm:p-8 max-w-4xl mx-auto">
+      <div className="flex items-center gap-3 mb-6">
+        <span className="w-10 h-10 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center flex-shrink-0">
+          <CalendarClock size={20} />
+        </span>
+        <div>
+          <p className="text-sm font-bold uppercase tracking-wider text-brand">
+            Demo
+          </p>
+          <h1 className="font-heading text-xl font-bold text-gray-800">
+            Demo bookings
+          </h1>
+        </div>
       </div>
-      {upcoming && (
-        <>
-          <DemoCancelButton
-            bookingId={b.id}
-            scheduledAt={b.scheduledAt}
-            skewMs={skewMs}
-            onCancelled={onCancelled}
-          />
-          <DemoJoinButton
-            role="teacher"
-            variant="pd"
-            bookingId={b.id}
-            status={b.status}
-            joinWindow={b.joinWindow}
-            meetEnabled={meetEnabled}
-            skewMs={skewMs}
-            copyText={child}
-            countdownText={open ? "Open" : undefined}
-          />
-        </>
+
+      {error && (
+        <div className="bg-red-50 text-red-600 p-4 rounded-2xl mb-4 text-sm border border-red-100">
+          {error}
+        </div>
+      )}
+
+      {loading ? (
+        <div className="space-y-3">
+          {[...Array(3)].map((_, i) => (
+            <div
+              key={i}
+              className="h-20 rounded-2xl bg-violet-50 animate-pulse"
+            />
+          ))}
+        </div>
+      ) : bookings.length === 0 ? (
+        <div className="bg-white border-2 border-dashed border-violet-200 rounded-3xl p-8 text-center">
+          <p className="text-gray-500">
+            No demos booked with you yet — this fills up automatically as
+            parents book a demo session on one of your courses.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-6">
+          {upcoming.length > 0 && (
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wide text-gray-500 mb-2">
+                Upcoming
+              </p>
+              <div className="space-y-2">
+                {upcoming.map((booking) => (
+                  <BookingRow
+                    key={booking.id}
+                    booking={booking}
+                    meetEnabled={meetEnabled}
+                    skewMs={skewMs}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {pastOrUnscheduled.length > 0 && (
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wide text-gray-500 mb-2">
+                Past / other
+              </p>
+              <div className="space-y-2">
+                {pastOrUnscheduled.map((booking) => (
+                  <BookingRow
+                    key={booking.id}
+                    booking={booking}
+                    meetEnabled={meetEnabled}
+                    skewMs={skewMs}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       )}
     </div>
   );
 }
 
-/** `/teacher/demo`: every demo booked with this teacher — upcoming, past and cancelled. */
-export default function DemoView() {
-  const { bookings, loading, error, reload, meetEnabled, skewMs } = useTeacherDemoBookings();
-  const nowMs = useServerClock(skewMs);
-  const [tab, setTab] = useState<DemoTab>("upcoming");
+function statusLabel(booking: TeacherDemoBookingListItem) {
+  switch (booking.status) {
+    case "CONFIRMED":
+      return { text: "Confirmed", className: "bg-emerald-50 text-emerald-600" };
+    case "PENDING_PAYMENT":
+      return { text: "Pending payment", className: "bg-amber-50 text-amber-600" };
+    case "COMPLETED":
+      return { text: "Completed", className: "bg-violet-100 text-brand" };
+    case "CANCELLED":
+      return { text: "Cancelled", className: "bg-gray-100 text-gray-500" };
+    default:
+      return { text: booking.status, className: "bg-gray-100 text-gray-500" };
+  }
+}
 
-  const tabOf = (b: TeacherDemoBookingListItem): DemoTab => {
-    if (b.status === "CANCELLED") return "cancelled";
-
-    const live = liveDemoJoinState(b.joinWindow, nowMs) === "OPEN";
-
-    return b.status === "CONFIRMED" && !!b.scheduledAt && (startMs(b) >= nowMs || live)
-      ? "upcoming"
-      : "past";
-  };
-
-  const count = (t: DemoTab) => bookings.filter((b) => tabOf(b) === t).length;
-  const list = bookings
-    .filter((b) => tabOf(b) === tab)
-    .sort((a, b) => (tab === "upcoming" ? startMs(a) - startMs(b) : startMs(b) - startMs(a)));
+function BookingRow({
+  booking,
+  meetEnabled,
+  skewMs,
+}: {
+  booking: TeacherDemoBookingListItem;
+  meetEnabled: boolean;
+  skewMs: number;
+}) {
+  const status = statusLabel(booking);
+  const childName = booking.student.visibleName || booking.student.firstName;
+  const parentName = booking.parent
+    ? booking.parent.visibleName ||
+      `${booking.parent.firstName} ${booking.parent.lastName}`.trim()
+    : "Parent";
 
   return (
-    <div className="mx-auto max-w-[1160px] px-4 pb-12 pt-6 sm:px-6 sm:pt-8">
-      <h1 className="font-heading text-[26px] font-semibold leading-[1.15] text-pd-ink sm:text-[32px]">
-        Demos
-      </h1>
-      <p className="mb-5 text-sm text-pd-ink3">Trial classes parents have booked with you.</p>
+    <div className="flex items-start gap-3 bg-white border border-violet-100 rounded-2xl p-4">
+      <span className="w-9 h-9 rounded-xl bg-violet-50 text-brand flex items-center justify-center flex-shrink-0 mt-0.5">
+        <Sparkles size={16} />
+      </span>
 
-      {loading && bookings.length === 0 ? (
-        <RequestsSkeleton rows={3} height={72} />
-      ) : error && bookings.length === 0 ? (
-        <RequestsError message={error} onRetry={reload} />
-      ) : (
-        <>
-          <PdSegmented<DemoTab>
-            label="Demo status"
-            value={tab}
-            onChange={setTab}
-            options={[
-              { value: "upcoming", label: "Upcoming", count: count("upcoming") },
-              { value: "past", label: "Past", count: count("past") },
-              { value: "cancelled", label: "Cancelled", count: count("cancelled") },
-            ]}
-          />
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2 flex-wrap">
+          <p className="text-sm font-bold text-gray-800 truncate">
+            {booking.course.courseTitle || "Demo session"}
+          </p>
+          <span
+            className={`text-[11px] font-bold px-2 py-0.5 rounded-full flex-shrink-0 ${status.className}`}
+          >
+            {status.text}
+          </span>
+        </div>
 
-          <div className="mt-4">
-            {list.length === 0 ? (
-              <div className="rounded-2xl border border-pd-line bg-white">
-                <PdEmpty icon={Video} title="No demos here" text={EMPTY[tab]} />
-              </div>
-            ) : (
-              <div className={TD_CARD}>
-                {list.map((b) => (
-                  <DemoRow
-                    key={b.id}
-                    b={b}
-                    meetEnabled={meetEnabled}
-                    skewMs={skewMs}
-                    nowMs={nowMs}
-                    upcoming={tab === "upcoming"}
-                    onCancelled={reload}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-        </>
-      )}
+        <p className="text-xs text-gray-500 mt-0.5">
+          {parentName} · for {childName}
+          {booking.subject ? ` · ${booking.subject}` : ""}
+        </p>
+
+        <p className="text-xs text-gray-400 mt-1">
+          {booking.scheduledAt
+            ? new Date(booking.scheduledAt).toLocaleString("en-IN", {
+                weekday: "short",
+                day: "numeric",
+                month: "short",
+                hour: "numeric",
+                minute: "2-digit",
+              })
+            : "Time not set"}
+          {booking.isPaid && booking.amount
+            ? ` · ₹${booking.amount} demo`
+            : " · Free demo"}
+        </p>
+
+        <DemoJoinButton
+          role="teacher"
+          bookingId={booking.id}
+          status={booking.status}
+          joinWindow={booking.joinWindow}
+          meetEnabled={meetEnabled}
+          skewMs={skewMs}
+          className="mt-3"
+        />
+      </div>
     </div>
   );
 }

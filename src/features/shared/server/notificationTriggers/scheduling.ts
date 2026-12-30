@@ -10,31 +10,6 @@ import { R, T, displayName, safe } from './shared';
 // Demo bookings
 // ---------------------------------------------------------------------------
 
-export function notifyDemoCancelled(bookingId: string) {
-  return safe("demo cancelled", async () => {
-    const booking = await prisma.demoBooking.findUnique({
-      where: { id: bookingId },
-      select: {
-        parentId: true,
-        cancelReason: true,
-        course: { select: { courseTitle: true } },
-      },
-    });
-    if (!booking) return;
-
-    const courseTitle = booking.course.courseTitle || "a course";
-
-    await createNotification({
-      recipientId: booking.parentId,
-      recipientRole: R.PARENT,
-      type: T.DEMO_CANCELLED,
-      title: "Demo cancelled",
-      message: `The teacher cancelled the demo for "${courseTitle}". Reason: ${booking.cancelReason ?? "not given"}. One demo coupon has been returned to your account.`,
-      link: "/parent/my-classes?tab=demos",
-    });
-  });
-}
-
 export function notifyDemoBooked(bookingId: string) {
   return safe("demo booked", async () => {
     const booking = await prisma.demoBooking.findUnique({

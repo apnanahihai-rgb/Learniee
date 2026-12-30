@@ -60,11 +60,6 @@ export default function DemoRow({ booking, meetEnabled, skewMs, nowMs }: Props) 
             ? `${start.toLocaleDateString("en-IN", { weekday: "short" })}, ${fmtTime(start)}`
             : "Time not set"}
         </small>
-        {booking.status === "CANCELLED" && booking.cancelReason && (
-          <small className="block text-[13px] font-normal text-pd-ink3">
-            Cancelled by teacher: {booking.cancelReason}
-          </small>
-        )}
       </div>
 
       {tag}

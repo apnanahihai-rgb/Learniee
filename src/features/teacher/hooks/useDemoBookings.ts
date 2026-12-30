@@ -13,7 +13,6 @@ export interface TeacherDemoBookingListItem {
   amount: string | null;
   scheduledAt: string | null;
   createdAt: string;
-  cancelReason: string | null;
   student: {
     id: string;
     firstName: string;
