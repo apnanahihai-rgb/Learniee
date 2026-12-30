@@ -53,8 +53,8 @@ export default function AccountsOverviewTab({ summary }: { summary: AdminAccount
     <>
       <AdminStats
         items={[
-          { label: "Tuition Revenue", value: currency.format(summary.totalTuitionRevenue) },
-          { label: "Demo Revenue", value: currency.format(summary.totalDemoRevenue) },
+          { label: "Tuition Received", value: currency.format(summary.totalTuitionRevenue) },
+          { label: "Demo Received", value: currency.format(summary.totalDemoRevenue) },
           { label: "Enrollments", value: summary.totalEnrollments },
           { label: "Due Within 5 Days", value: summary.dueSoonCount },
         ]}

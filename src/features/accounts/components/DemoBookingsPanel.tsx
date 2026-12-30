@@ -73,7 +73,7 @@ export default function DemoBookingsPanel({ rows }: DemoBookingsPanelProps) {
     <div className="flex flex-col gap-6">
       <AccountsKpiStrip
         items={[
-          { label: "Demo revenue", value: currency.format(totalRevenue) },
+          { label: "Paid bookings (excl. coupon packs)", value: currency.format(totalRevenue) },
           { label: "Bookings", value: rows.length },
         ]}
       />

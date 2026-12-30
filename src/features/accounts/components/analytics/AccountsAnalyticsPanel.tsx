@@ -58,13 +58,13 @@ export default function AccountsAnalyticsPanel() {
                 label: "Total revenue",
                 value: currency.format(analytics.revenue.totalRevenue),
                 tone: "good",
-                note: "Tuition + Demo",
+                note: "Money received (incl. GST)",
               },
               {
                 label: "Total expense",
                 value: currency.format(analytics.expense.totalExpense),
                 tone: "bad",
-                note: "Payouts + Rewards + Wallet",
+                note: "Teacher pay + Refunds + Rewards",
               },
               {
                 label: isProfit ? "Net profit" : "Net loss",
@@ -72,13 +72,13 @@ export default function AccountsAnalyticsPanel() {
                   ? currency.format(analytics.net.profit)
                   : `(${currency.format(analytics.net.loss)})`,
                 tone: isProfit ? "good" : "bad",
-                note: "Revenue − Expense",
+                note: "Includes classes not taught yet",
               },
               {
                 label: "Platform profit",
                 value: currency.format(analytics.profit.platformProfit),
                 tone: "brand",
-                note: "Resolved 70/30 ledger formula",
+                note: "30% of classes + demo + community",
               },
             ]}
           />

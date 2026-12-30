@@ -73,7 +73,7 @@ export default function RevenueLedgerPanel({ rows }: RevenueLedgerPanelProps) {
 
   const paging = usePagination(filtered, `${query}|${status}|${period}`);
 
-  const totalRevenue = rows.reduce((s, r) => s + r.totalAmount, 0);
+  const totalRevenue = rows.reduce((s, r) => s + r.amountPaid, 0);
   const dueSoonCount = rows.filter((r) => r.isDueSoon).length;
 
   const pageTotal = paging.pageItems.reduce((s, r) => s + r.totalAmount, 0);
@@ -85,7 +85,7 @@ export default function RevenueLedgerPanel({ rows }: RevenueLedgerPanelProps) {
     <div className="flex flex-col gap-6">
       <AccountsKpiStrip
         items={[
-          { label: "Total revenue", value: currency.format(totalRevenue) },
+          { label: "Tuition received", value: currency.format(totalRevenue) },
           { label: "Entries", value: rows.length },
           { label: "Due within 5 days", value: dueSoonCount, tone: dueSoonCount > 0 ? "warn" : "default" },
         ]}

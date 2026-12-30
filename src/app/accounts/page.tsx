@@ -4,7 +4,6 @@ import { requireAdminOrAccounts } from "@/lib/verifyAdmin";
 import {
   getOngoingCycleRows,
   getTuitionLedgerRows,
-  getDemoBookingRows,
   getAccountsSummary,
 } from "@/features/accounts/server/export.service";
 import AccountsOverview from "@/features/accounts/components/AccountsOverview";
@@ -16,12 +15,11 @@ export default async function AccountsDashboardPage() {
     redirect("/login");
   }
 
-  const [ongoingCycleRows, ledgerRows, demoRows] = await Promise.all([
+  const [ongoingCycleRows, ledgerRows] = await Promise.all([
     getOngoingCycleRows(),
     getTuitionLedgerRows(),
-    getDemoBookingRows(),
   ]);
-  const summary = await getAccountsSummary(ledgerRows, demoRows);
+  const summary = await getAccountsSummary(ledgerRows);
 
   return (
     <AccountsPage>

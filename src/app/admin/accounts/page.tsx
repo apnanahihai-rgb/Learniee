@@ -27,7 +27,7 @@ export default async function AdminAccountsPage() {
     getTuitionLedgerRows(),
     getDemoBookingRows(),
   ]);
-  const summary = await getAccountsSummary(ledgerRows, demoRows);
+  const summary = await getAccountsSummary(ledgerRows);
 
   return (
     <AdminStack>

@@ -4,39 +4,19 @@ import { LedgerPayoutStatus } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 import { round2 } from '@/lib/money';
+import { getMoneyReceived } from "./moneyReceived.service";
+import { INSTANT_REFUND_REFERENCE_TYPE } from "./enrollmentApproval/instantRefund";
+import { TEACHER_FAULT_CREDIT_REF } from "./cycleClose/teacherFaultCredit";
 
 /**
- * Pie-chart-ready aggregates for the Accounts/Admin "Analytics" tab
- * (`AccountsAnalyticsPanel.tsx`). Deliberately reuses the same
- * "realized payout" definition `tuitionLedger.service.ts`'s
- * `getLedgerSummary()` already uses — a cycle only counts toward
- * Teacher Payouts / Platform Profit once it's `QUEUED_FOR_PAYMENT` or
- * `PAID`, not while it's still sitting in Verification/On-Hold —
- * instead of inventing a second definition of "realized" here.
+ * Figures for every Accounts screen (Overview and Analytics).
  *
- * Everything below feeds ONE selectable pie chart on the frontend
- * (Profit & Loss / Expense Distribution / Revenue Breakdown / Payout
- * Status), all computed together so switching the dropdown doesn't
- * need a new request:
- *  - Expense distribution: where the money that leaves the platform
- *    actually goes (Teacher Payouts, Referral Rewards, manual Wallet
- *    credits/refunds). Wallet top-ups are excluded — that's a
- *    parent funding their own Wallet, not a platform expense.
- *  - Overall Accounts (P&L): total revenue split into what's paid out
- *    (Expense) vs. what the platform keeps (Profit), across Tuition +
- *    Demo revenue. Demo revenue has no teacher-share field on
- *    `DemoBooking` (see `03-DATA-MODEL.md`), so it's booked as pure
- *    platform profit here, same as everywhere else in this codebase.
- *  - Payout status: every `TuitionLedgerEntry` bucketed by its
- *    current `payoutStatus` (amount + row count) — this is the
- *    "Teacher Payout" detail view, independent of the realized/not
- *    split the P&L and Expense views use.
- *
- * All four are optionally scoped to a date range (`AccountsAnalyticsRange`)
- * for the "Overall Performance" period picker — not just the current
- * month. Ledger rows are scoped by `transactionDate`, demo bookings by
- * `paidAt`, and wallet credits by `createdAt`; omit `from`/`to` for the
- * previous (all-time) behavior.
+ *  - Revenue: money parents actually paid (`moneyReceived.service.ts`),
+ *    including fees for classes not taught yet.
+ *  - Expense: teacher pay on the Tuition Ledger (every row except REJECTED, so
+ *    it matches the Revenue Ledger) + refunds to Wallet + referral rewards +
+ *    manual Wallet credits.
+ *  - Platform profit: the ledger's 30% + demo + community revenue.
  */
 
 export interface AccountsAnalyticsRange {
@@ -54,16 +34,18 @@ export interface AccountsAnalytics {
   revenue: {
     tuitionRevenue: number;
     demoRevenue: number;
+    communityRevenue: number;
     totalRevenue: number;
   };
   expense: {
     teacherPayouts: number;
+    refunds: number;
     referralRewards: number;
     manualWalletCredits: number;
     totalExpense: number;
   };
   profit: {
-    /** 0.30 × Monthly_rate on realized (queued-for-payment/paid) cycles + demo revenue — the resolved Profits formula (`06` #1). Always >= 0 by construction. */
+    /** Ledger Profits (30% of counted classes, `06` #1) + demo + community revenue. */
     platformProfit: number;
   };
   /**
@@ -94,77 +76,56 @@ function dateFilter(range?: AccountsAnalyticsRange) {
 export async function getAccountsAnalytics(
   range?: AccountsAnalyticsRange,
 ): Promise<AccountsAnalytics> {
-  const realizedStatuses = [
-    LedgerPayoutStatus.QUEUED_FOR_PAYMENT,
-    LedgerPayoutStatus.PROCESSING,
-    LedgerPayoutStatus.PAID,
-  ];
+  const dates = dateFilter(range);
+  const ledgerDates = dates ? { transactionDate: dates } : {};
 
-  const transactionDate = dateFilter(range);
-  const paidAt = dateFilter(range);
-  const createdAt = dateFilter(range);
+  const refundTypes = ["REFUND_REQUEST", INSTANT_REFUND_REFERENCE_TYPE, TEACHER_FAULT_CREDIT_REF];
 
-  const [ledgerTotalAgg, ledgerRealizedAgg, demoAgg, walletAgg, payoutStatusAgg] =
-    await Promise.all([
-      prisma.tuitionLedgerEntry.aggregate({
-        where: transactionDate ? { transactionDate } : undefined,
-        _sum: { totalAmount: true },
-      }),
-      prisma.tuitionLedgerEntry.aggregate({
-        where: {
-          payoutStatus: { in: realizedStatuses },
-          ...(transactionDate ? { transactionDate } : {}),
-        },
-        _sum: { monthlyTeacherPay: true, profits: true },
-      }),
-      prisma.demoBooking.aggregate({
-        where: {
-          isPaid: true,
-          razorpayPaymentId: { not: null },
-          ...(paidAt ? { paidAt } : {}),
-        },
-        _sum: { amount: true },
-      }),
-      prisma.walletTransaction.groupBy({
-        by: ["referenceType"],
-        where: {
-          type: "CREDIT",
-          referenceType: { in: ["referral", "MANUAL_ADJUSTMENT"] },
-          ...(createdAt ? { createdAt } : {}),
-        },
-        _sum: { amount: true },
-      }),
-      prisma.tuitionLedgerEntry.groupBy({
-        by: ["payoutStatus"],
-        where: transactionDate ? { transactionDate } : undefined,
-        _sum: { totalAmount: true },
-        _count: { _all: true },
-      }),
-    ]);
+  const [received, ledgerAgg, walletAgg, payoutStatusAgg] = await Promise.all([
+    getMoneyReceived(dates),
+    prisma.tuitionLedgerEntry.aggregate({
+      where: { payoutStatus: { not: LedgerPayoutStatus.REJECTED }, ...ledgerDates },
+      _sum: { monthlyTeacherPay: true, profits: true },
+    }),
+    prisma.walletTransaction.groupBy({
+      by: ["referenceType", "type"],
+      where: {
+        referenceType: { in: ["referral", "MANUAL_ADJUSTMENT", ...refundTypes] },
+        ...(dates ? { createdAt: dates } : {}),
+      },
+      _sum: { amount: true },
+    }),
+    prisma.tuitionLedgerEntry.groupBy({
+      by: ["payoutStatus"],
+      where: ledgerDates,
+      _sum: { monthlyTeacherPay: true },
+      _count: { _all: true },
+    }),
+  ]);
 
-  const tuitionRevenue = Number(ledgerTotalAgg._sum.totalAmount ?? 0);
-  const teacherPayouts = Number(ledgerRealizedAgg._sum.monthlyTeacherPay ?? 0);
-  const ledgerProfit = Number(ledgerRealizedAgg._sum.profits ?? 0);
-  const demoRevenue = Number(demoAgg._sum.amount ?? 0);
+  /** Credits minus any take-backs for these Wallet reference types. */
+  const walletNet = (...types: string[]) =>
+    walletAgg
+      .filter((w) => w.referenceType !== null && types.includes(w.referenceType))
+      .reduce((s, w) => s + (w.type === "CREDIT" ? 1 : -1) * Number(w._sum.amount ?? 0), 0);
 
-  const referralRewards = Number(
-    walletAgg.find((w) => w.referenceType === "referral")?._sum.amount ?? 0,
-  );
-  const manualWalletCredits = Number(
-    walletAgg.find((w) => w.referenceType === "MANUAL_ADJUSTMENT")?._sum.amount ?? 0,
-  );
+  const tuitionRevenue = received.tuition;
+  const demoRevenue = received.demo;
+  const communityRevenue = received.community;
+  const teacherPayouts = Number(ledgerAgg._sum.monthlyTeacherPay ?? 0);
+  const ledgerProfit = Number(ledgerAgg._sum.profits ?? 0);
+  const refunds = walletNet(...refundTypes);
+  const referralRewards = walletNet("referral");
+  const manualWalletCredits = walletNet("MANUAL_ADJUSTMENT");
 
-  const totalExpense = teacherPayouts + referralRewards + manualWalletCredits;
-  const totalRevenue = tuitionRevenue + demoRevenue;
-  // Demo revenue has no teacher-share — it's pure platform profit, same as
-  // the rest of the app (see file header). Unchanged from before this patch.
-  const platformProfit = ledgerProfit + demoRevenue;
-  // Net cash view (new) — see the `net` field doc-comment above.
+  const totalRevenue = tuitionRevenue + demoRevenue + communityRevenue;
+  const totalExpense = teacherPayouts + refunds + referralRewards + manualWalletCredits;
+  const platformProfit = ledgerProfit + demoRevenue + communityRevenue;
   const netResult = totalRevenue - totalExpense;
 
   const payoutStatusBreakdown: PayoutStatusSlice[] = payoutStatusAgg.map((row) => ({
     status: row.payoutStatus,
-    amount: round2(Number(row._sum.totalAmount ?? 0)),
+    amount: round2(Number(row._sum.monthlyTeacherPay ?? 0)),
     count: row._count._all,
   }));
 
@@ -172,10 +133,12 @@ export async function getAccountsAnalytics(
     revenue: {
       tuitionRevenue: round2(tuitionRevenue),
       demoRevenue: round2(demoRevenue),
+      communityRevenue: round2(communityRevenue),
       totalRevenue: round2(totalRevenue),
     },
     expense: {
       teacherPayouts: round2(teacherPayouts),
+      refunds: round2(refunds),
       referralRewards: round2(referralRewards),
       manualWalletCredits: round2(manualWalletCredits),
       totalExpense: round2(totalExpense),

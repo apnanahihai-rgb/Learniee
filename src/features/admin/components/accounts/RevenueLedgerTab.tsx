@@ -145,21 +145,23 @@ export default function RevenueLedgerTab({ entries, loading, error }: RevenueLed
     );
   }, [rows, query]);
 
-  const totals = useMemo(
-    () => ({
-      billed: entries.reduce((sum, e) => sum + e.totalAmount, 0),
-      teacherPay: entries.reduce((sum, e) => sum + e.monthlyTeacherPay, 0),
-      profits: entries.reduce((sum, e) => sum + e.profits, 0),
-      ccc: entries.reduce((sum, e) => sum + e.sessionsCompleted, 0),
-    }),
-    [entries],
-  );
+  // Rejected rows pay nobody, so they stay out (same rule as Analytics).
+  const totals = useMemo(() => {
+    const counted = entries.filter((e) => e.payoutStatus !== "REJECTED");
+
+    return {
+      billed: counted.reduce((sum, e) => sum + e.monthlyRate, 0),
+      teacherPay: counted.reduce((sum, e) => sum + e.monthlyTeacherPay, 0),
+      profits: counted.reduce((sum, e) => sum + e.profits, 0),
+      ccc: counted.reduce((sum, e) => sum + e.sessionsCompleted, 0),
+    };
+  }, [entries]);
 
   return (
     <>
       <AdminStats
         items={[
-          { label: "Total billed", value: currency.format(totals.billed) },
+          { label: "Counted class value", value: currency.format(totals.billed) },
           { label: "Teacher pay (70%)", value: currency.format(totals.teacherPay) },
           { label: "Profits (30%)", value: currency.format(totals.profits) },
           { label: "Classes completed (CCC)", value: totals.ccc },

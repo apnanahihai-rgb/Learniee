@@ -6,6 +6,8 @@ import { EnrollmentStatus } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 import { getSessionCountsForEnrollments } from "@/features/shared/server/classSession.service";
+import { getAccountsAnalytics } from "@/features/shared/server/accountsAnalytics.service";
+import { getRenewalPayments } from "@/features/shared/server/moneyReceived.service";
 
 /**
  * Accounts export — the Tuition Ledger (08-PROJECT-KNOWLEDGE-BASE.md's
@@ -58,6 +60,7 @@ export interface TuitionLedgerRow {
   rate: number;
   monthlyRate: number;
   totalAmount: number;
+  amountPaid: number; // first payment + renewals actually received
   ccc: number; // Current Class Completed — placeholder, see file header
   mcc: number; // Monthly Class Completed — placeholder, see file header
   tcc: number; // Total Class Count — placeholder, see file header
@@ -82,7 +85,15 @@ export async function getTuitionLedgerRows(): Promise<TuitionLedgerRow[]> {
 
   const sessionCounts = await getSessionCountsForEnrollments(enrollments.map((e) => e.id));
 
+  const renewed = new Map<string, number>();
+  for (const r of await getRenewalPayments()) {
+    renewed.set(r.enrollmentId, (renewed.get(r.enrollmentId) ?? 0) + r.amount);
+  }
+
   return enrollments.map((e) => {
+    // No teacher pay or profit on a booking that never went ahead.
+    const isVoid =
+      e.status === EnrollmentStatus.REJECTED || e.status === EnrollmentStatus.CANCELLED;
     const rate = Number(e.ratePerSession);
     const monthlyRate = Number(e.monthlyRate);
     const counts = sessionCounts.get(e.id) ?? { ccc: 0, mcc: 0, tcc: 0 };
@@ -97,6 +108,7 @@ export async function getTuitionLedgerRows(): Promise<TuitionLedgerRow[]> {
       rate,
       monthlyRate,
       totalAmount: Number(e.totalAmount),
+      amountPaid: Number(e.amountPaid) + (renewed.get(e.id) ?? 0),
       ccc: counts.ccc,
       mcc: counts.mcc,
       tcc: counts.tcc,
@@ -104,8 +116,8 @@ export async function getTuitionLedgerRows(): Promise<TuitionLedgerRow[]> {
       teacherName: displayName(e.teacher.firstName, e.teacher.lastName, e.teacher.visibleName),
       subject: e.subject ?? e.course.subject ?? "",
       teacherRate: Math.round(rate * TEACHER_SHARE * 100) / 100,
-      monthlyTeacherPay: Math.round(monthlyRate * TEACHER_SHARE * 100) / 100,
-      profits: Math.round(monthlyRate * PLATFORM_SHARE * 100) / 100,
+      monthlyTeacherPay: isVoid ? 0 : Math.round(monthlyRate * TEACHER_SHARE * 100) / 100,
+      profits: isVoid ? 0 : Math.round(monthlyRate * PLATFORM_SHARE * 100) / 100,
       isDueSoon: e.dueDate <= fiveDaysFromNow && e.dueDate >= new Date(),
     };
   });
@@ -322,11 +334,13 @@ export async function buildAccountsExportWorkbook(): Promise<Buffer> {
   return Buffer.from(arrayBuffer);
 }
 
-/** Summary used by the Accounts/Admin dashboard cards. */
-export async function getAccountsSummary(ledgerRows: TuitionLedgerRow[], demoRows: DemoBookingRow[]) {
+/** Summary used by the Accounts/Admin dashboard cards (same figures as Analytics). */
+export async function getAccountsSummary(ledgerRows: TuitionLedgerRow[]) {
+  const { revenue } = await getAccountsAnalytics();
+
   return {
-    totalTuitionRevenue: ledgerRows.reduce((s, r) => s + r.totalAmount, 0),
-    totalDemoRevenue: demoRows.reduce((s, r) => s + r.amount, 0),
+    totalTuitionRevenue: revenue.tuitionRevenue,
+    totalDemoRevenue: revenue.demoRevenue,
     totalEnrollments: ledgerRows.length,
     dueSoonCount: ledgerRows.filter((r) => r.isDueSoon).length,
   };
