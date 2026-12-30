@@ -36,3 +36,10 @@ export function getDemoJoinWindow(
 
   return { state: "OPEN", opensAt, closesAt };
 }
+
+/** True while there is still enough notice to cancel the demo. */
+export function canCancelDemo(scheduledAt: Date | string | null, nowMs: number): boolean {
+  if (!scheduledAt) return false;
+
+  return new Date(scheduledAt).getTime() - nowMs >= DEMO_POLICY.cancelNoticeHours * 3_600_000;
+}

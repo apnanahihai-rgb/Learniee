@@ -86,7 +86,7 @@ export interface DashboardChat {
   lastMessageAt: string | null;
 }
 
-export type DashboardAttentionKind = "RESCHEDULE" | "SURVEY" | "RECONFIRM" | "RENEW";
+export type DashboardAttentionKind = "RESCHEDULE" | "SURVEY" | "RECONFIRM" | "RENEW" | "DEMO_CANCELLED";
 
 export interface DashboardAttention {
   key: string;

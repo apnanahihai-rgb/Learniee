@@ -120,6 +120,7 @@ export const RESOURCE_MAP: Record<string, ResourceRule> = {
     scope: "owner",
     paths: [
       "/api/parent/demo-bookings",
+      "/api/parent/dashboard",
       "/api/parent/next-action",
       "/api/teacher/demo-bookings",
       "/api/parent/demo-coupons",
